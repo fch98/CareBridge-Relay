@@ -2882,8 +2882,67 @@
         ul.appendChild(li);
       });
     }
+        // ==========================================
+    // CareBridge Relay - HL7 Workflow Tracker
+    // ==========================================
 
+    function updateHL7Step(stepName, status) {
+
+      // Find the corresponding progress box
+      const step = document.getElementById("step-" + stepName);
+
+      if (!step) return;
+
+      // Remove any previous status colors
+      step.classList.remove("processing", "complete", "failed");
+
+      // Find the status text inside the box
+      const statusText = step.querySelector(".hl7-step-status");
+
+      // Apply the appropriate color and text
+      if (status === "processing") {
+        step.classList.add("processing");
+        statusText.textContent = "Processing...";
+      }
+
+      else if (status === "complete") {
+        step.classList.add("complete");
+        statusText.textContent = "✓ Complete";
+      }
+
+      else if (status === "failed") {
+        step.classList.add("failed");
+        statusText.textContent = "✗ Failed";
+      }
+
+      else {
+        statusText.textContent = "Waiting";
+      }
+    }
+
+    // Reset all five stages for a new patient
+
+    function resetHL7Tracker() {
+
+      const stages = [
+        "retrieve",
+        "assemble",
+        "encrypt",
+        "upload",
+        "share"
+      ];
+
+      stages.forEach(stage => {
+        updateHL7Step(stage, "waiting");
+      });
+    }
+    
     async function loadLiveFhirData(client) {
+      
+      // Reset workflow and begin patient retrieval
+      resetHL7Tracker();
+      updateHL7Step("retrieve", "processing");
+      
       isLiveFhir = true;
       currentFhirClient = client;
       window.activeMesaValleyPatient = null;
@@ -2928,7 +2987,14 @@
 
         setActiveChartTab("meds");
         updateDirectionUI("outbound");
+        
+        // Patient records successfully retrieved
+        updateHL7Step("retrieve", "complete");
       } catch (err) {
+        
+        // Patient retrieval unsuccessful
+        updateHL7Step("retrieve", "failed");
+        
         console.error("FHIR fetch error:", err);
         document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
       }

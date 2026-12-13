@@ -835,6 +835,26 @@
 
     <!-- CareBridge Relay - HL7 Workflow Progress Tracker -->
 
+    <details id="workflow-details"
+             style="margin: 15px 0;
+                    background-color: #ffffff;
+                    border: 1px solid #dce5ee;
+                    border-radius: 10px;
+                    padding: 14px 18px;">
+
+        <summary style="cursor: pointer;
+                        color: #073A69;
+                        font-size: 0.95rem;
+                        font-weight: 600;">
+
+            FHIR Interoperability Workflow
+            <span style="font-size: 0.82rem;
+                         font-weight: 400;
+                         color: #526173;">
+                — View technical details
+            </span>
+
+        </summary>
     <div class="hl7-progress" id="hl7-progress"
          role="group" aria-label="HL7 workflow progress"
          aria-live="polite">
@@ -875,7 +895,9 @@
         </div>
     
     </div>
-
+      
+    </details>
+    
     <div id="oauth-error-box" class="alert-box alert-red"></div>
     <div id="timeout-warning-box" class="alert-box alert-amber"></div>
 

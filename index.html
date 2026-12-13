@@ -3484,6 +3484,9 @@
           `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`
         );
 
+        // HL7 Step 5 - Begin generating shareable QR codes
+        updateHL7Step("share", "processing");
+        
         summaryQrContainer.innerHTML = "";
         new QRCode(summaryQrContainer, {
           text: currentSummaryViewerUrl,
@@ -3509,7 +3512,20 @@
 
         statusEl.classList.add("hidden");
         shlBox.classList.remove("hidden");
+       
+        // QR codes and viewer links are ready
+        updateHL7Step("share", "complete");
+        
       } catch (err) {
+        
+         // Mark sharing as failed if generation
+        // encountered an error after IPS upload
+        const uploadStep = document.getElementById("step-upload");
+
+        if (uploadStep?.classList.contains("complete")) {
+          updateHL7Step("share", "failed");
+        }
+        
         console.error("SHL generation error:", err);
         statusEl.textContent = `⚠️ ${err.message || String(err)}`;
       } finally {

@@ -3153,7 +3153,68 @@
             content + '</div>'
         };
       }
-      
+
+       // ==========================================
+      // Human-Readable Medication Narrative
+      // ==========================================
+
+      // Apply to the medication section
+      if (code === "10160-0") {
+
+        // Safely format special characters for XHTML
+        const escapeText = value => String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+
+        // Read each medication request
+        const rows = entries.map(({ resource: r }) => {
+
+          // Extract the documented medication name
+          const med = r.medicationCodeableConcept;
+
+          const name = med?.text ||
+            med?.coding?.find(c => c.display)?.display ||
+            r.medicationReference?.display ||
+            "Medication name unavailable";
+
+          // Preserve documented dosage instructions
+          const doses = r.dosageInstruction || [];
+
+          const directions = doses.length
+            ? doses.map(d => d.text?.trim() ||
+                "Review structured dosage details").join(" | ")
+            : "No dosage instructions in this record";
+
+          // Build the readable medication summary
+          const details = [
+            r.doNotPerform ? "Do not perform" : "",
+            "Status: " + (r.status || "unknown"),
+            "Authored: " + (r.authoredOn || "unavailable"),
+            "Directions: " + directions
+          ].filter(Boolean).join(" | ");
+
+          // Format each medication as a list item
+          return "<li><strong>" + escapeText(name) +
+            "</strong> — " + escapeText(details) + "</li>";
+
+        });
+
+        // Distinguish medication orders from
+        // confirmed current medication use
+        const content = rows.length
+          ? "<p>Medication requests only. Confirm current use.</p>" +
+            "<ul>" + rows.join("") + "</ul>"
+          : "<p>No medication requests included in this section.</p>";
+
+        // Add the narrative to the FHIR document
+        sec.text = {
+          status: "generated",
+          div: '<div xmlns="http://www.w3.org/1999/xhtml">' +
+            content + "</div>"
+        };
+      }
+
       return sec;
     }
 

@@ -722,6 +722,103 @@
     .hidden {
       display: none !important;
     }
+
+    /* ==========================================
+   CareBridge Relay - HL7 Progress Tracker
+   ========================================== */
+
+.hl7-progress {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+    padding: 18px;
+    background-color: #ffffff;
+    border: 1px solid #dce5ee;
+    border-radius: 12px;
+}
+
+.hl7-step {
+    text-align: center;
+    padding: 14px 8px;
+    background-color: #f5f7fa;
+    border-radius: 8px;
+    border-top: 4px solid #cbd5e1;
+    transition: background-color 0.3s ease,
+                border-color 0.3s ease;
+}
+
+.hl7-step-number {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #073A69;
+    margin-bottom: 5px;
+}
+
+.hl7-step-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #073A69;
+    margin-bottom: 6px;
+}
+
+.hl7-step-status {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #526173;
+}
+
+/* Blue - Currently processing */
+
+.hl7-step.processing {
+    background-color: #e8f2ff;
+    border-top-color: #0b64c0;
+}
+
+.hl7-step.processing .hl7-step-status {
+    color: #0755a1;
+    font-weight: 700;
+}
+
+/* Green - Successfully completed */
+
+.hl7-step.complete {
+    background-color: #e6f7f2;
+    border-top-color: #0f8a70;
+}
+
+.hl7-step.complete .hl7-step-status {
+    color: #08634f;
+    font-weight: 700;
+}
+
+/* Red - Operation failed */
+
+.hl7-step.failed {
+    background-color: #fff1f2;
+    border-top-color: #dc2626;
+}
+
+.hl7-step.failed .hl7-step-status {
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+/* Responsive layout for smaller screens */
+
+@media (max-width: 700px) {
+    .hl7-progress {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        padding: 12px;
+    }
+}
+
+@media (max-width: 380px) {
+    .hl7-progress {
+        grid-template-columns: 1fr;
+    }
+}
   </style>
 </head>
 <body>
@@ -735,6 +832,49 @@
         <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Log Off Now</button>
       </div>
     </header>
+
+    <!-- CareBridge Relay - HL7 Workflow Progress Tracker -->
+
+    <div class="hl7-progress" id="hl7-progress"
+         role="group" aria-label="HL7 workflow progress"
+         aria-live="polite">
+    
+        <!-- Step 1: Retrieve -->
+        <div class="hl7-step" id="step-retrieve">
+            <div class="hl7-step-number">01</div>
+            <div class="hl7-step-title">Retrieve</div>
+            <div class="hl7-step-status">Waiting</div>
+        </div>
+    
+        <!-- Step 2: Assemble -->
+        <div class="hl7-step" id="step-assemble">
+            <div class="hl7-step-number">02</div>
+            <div class="hl7-step-title">Assemble</div>
+            <div class="hl7-step-status">Waiting</div>
+        </div>
+    
+        <!-- Step 3: Encrypt -->
+        <div class="hl7-step" id="step-encrypt">
+            <div class="hl7-step-number">03</div>
+            <div class="hl7-step-title">Encrypt</div>
+            <div class="hl7-step-status">Waiting</div>
+        </div>
+    
+        <!-- Step 4: Upload -->
+        <div class="hl7-step" id="step-upload">
+            <div class="hl7-step-number">04</div>
+            <div class="hl7-step-title">Upload</div>
+            <div class="hl7-step-status">Waiting</div>
+        </div>
+    
+        <!-- Step 5: Share -->
+        <div class="hl7-step" id="step-share">
+            <div class="hl7-step-number">05</div>
+            <div class="hl7-step-title">Share</div>
+            <div class="hl7-step-status">Waiting</div>
+        </div>
+    
+    </div>
 
     <div id="oauth-error-box" class="alert-box alert-red"></div>
     <div id="timeout-warning-box" class="alert-box alert-amber"></div>

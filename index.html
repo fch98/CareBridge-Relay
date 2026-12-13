@@ -3079,6 +3079,82 @@
             content + '</div>'
         };
       }
+
+       // ==========================================
+      // IPS Human-Readable Allergies Narrative
+      // ==========================================
+
+      // Apply only to the Allergies section
+      if (code === "48765-2") {
+
+        const rows = entries.map(({ resource: allergy }) => {
+
+          // Extract the allergy name
+          const name = allergy.code?.text ||
+            allergy.code?.coding?.[0]?.display ||
+            "Unspecified allergy or intolerance";
+
+          // Extract clinical status
+          const status =
+            allergy.clinicalStatus?.coding?.[0]?.code ||
+            allergy.clinicalStatus?.text ||
+            "Unknown";
+
+          // Extract verification status
+          const verification =
+            allergy.verificationStatus?.coding?.[0]?.code ||
+            allergy.verificationStatus?.text;
+
+          // Build the readable allergy description
+          let line = name + " — Status: " + status;
+
+          if (verification)
+            line += " | Verification: " + verification;
+
+          if (allergy.category?.length)
+            line += " | Category: " +
+              allergy.category.join(", ");
+
+          if (allergy.criticality)
+            line += " | Criticality: " +
+              allergy.criticality;
+
+          // Include documented reactions
+          for (const reaction of allergy.reaction || []) {
+
+            const symptoms = (reaction.manifestation || [])
+              .map(m => m.text || m.coding?.[0]?.display)
+              .filter(Boolean);
+
+            if (symptoms.length)
+              line += " | Reaction: " + symptoms.join(", ");
+
+            if (reaction.severity)
+              line += " | Severity: " + reaction.severity;
+          }
+
+          // Safely format special characters for XHTML
+          const safe = line.replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+
+          return "<li>" + safe + "</li>";
+
+        });
+
+        // Preserve the distinction between missing
+        // information and documented absence of allergies
+        const content = rows.length
+          ? "<ul>" + rows.join("") + "</ul>"
+          : "<p>No allergy information available.</p>";
+
+        // Add the generated narrative to the FHIR section
+        sec.text = {
+          status: "generated",
+          div: '<div xmlns="http://www.w3.org/1999/xhtml">' +
+            content + '</div>'
+        };
+      }
       
       return sec;
     }

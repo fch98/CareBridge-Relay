@@ -1877,17 +1877,15 @@
 
     function getLiveSandboxReconciledData() {
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
-      const seen = new Set();
-      const uniqueMeds = [];
+      // ==========================================
+      // Preserve source medication requests
+      // ==========================================
 
-      currentLiveMeds.forEach(r => {
-        const name = getMedDisplayName(r);
-        const key = name.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          uniqueMeds.push(r);
-        }
-      });
+      // Retain distinct FHIR medication orders
+      // without merging records by medication name.
+      const uniqueMeds = currentLiveMeds.filter(
+        r => r?.resourceType === "MedicationRequest"
+      );
 
       if (!uniqueMeds.length) {
         return {
@@ -1901,101 +1899,102 @@
         };
       }
 
-      const activeRecords = uniqueMeds.filter(r => !r.status || r.status === "active");
-      const nonActiveRecords = uniqueMeds.filter(r => r.status && r.status !== "active");
+      // Include only explicitly active requests
+      const activeRecords = uniqueMeds.filter(
+        r => r.status === "active"
+      );
+      // ==========================================
+      // Source-Based Medication Reconciliation
+      // ==========================================
 
-      let baselinePool = activeRecords.length ? activeRecords : uniqueMeds;
-      let stoppedPool = nonActiveRecords.slice();
+      // Preserve explicitly active medication requests.
+      // Do not infer discharge decisions from record order.
 
-      if (!stoppedPool.length && baselinePool.length > 1) {
-        stoppedPool = [baselinePool[baselinePool.length - 1]];
-      }
+      const baselinePool = activeRecords;
 
-      const continuedPool = baselinePool.filter(r => !stoppedPool.includes(r));
-      const newDischargeMed = continuedPool.length ? continuedPool[0] : baselinePool[0];
-      const remainingContinued = continuedPool.slice(1);
-
+      // Build medication summaries using source data.
       const outboundList = baselinePool.map(r => {
+
         const name = getMedDisplayName(r);
-        const sig = r.dosageInstruction?.[0]?.text || "Take as directed";
-        return `${name} — ${sig}`;
+
+        const sig = r.dosageInstruction
+          ?.map(d => d.text)
+          .filter(Boolean)
+          .join(" | ");
+
+        return `${name} — ${
+          sig || "Dosage text unavailable"
+        }`;
       });
 
-      const outboundHighlight = baselinePool.slice(0, 3).map(r => getMedDisplayName(r)).join("; ");
+      // Summarize the number of active requests.
+      const outboundHighlight = baselinePool.length
+        ? `${baselinePool.length} active medication requests`
+        : "No active medication requests retrieved";
 
+      // Preserve medication information without
+      // inventing quantities, refills or instructions.
       const outboundOrders = baselinePool.map(r => ({
-        status: "active",
+
+        status: r.status,
+
         med: getMedDisplayName(r),
-        sig: r.dosageInstruction?.[0]?.text || "Take as directed by outpatient prescriber",
-        qty: r.dispenseRequest?.quantity?.value || 30,
-        unit: r.dispenseRequest?.quantity?.unit || "tablets",
-        days: r.dispenseRequest?.expectedSupplyDuration?.value || 30,
-        refills: r.dispenseRequest?.numberOfRepeatsAllowed ?? 2,
-        requester: r.requester?.display || `${facilityName} Outpatient Prescriber`,
-        note: "Outpatient prescription verified prior to external referral."
+
+        sig: r.dosageInstruction
+          ?.map(d => d.text)
+          .filter(Boolean)
+          .join(" | ") || undefined,
+
+        qty: r.dispenseRequest?.quantity?.value,
+
+        unit: r.dispenseRequest?.quantity?.unit,
+
+        days: r.dispenseRequest
+          ?.expectedSupplyDuration?.value,
+
+        refills: r.dispenseRequest
+          ?.numberOfRepeatsAllowed,
+
+        requester: r.requester?.display,
+
+        authoredOn: r.authoredOn,
+
+        // Retain the original FHIR resource.
+        sourceResource: r
+
       }));
 
-      const returnList = [];
-      const returnOrders = [];
-      const returnIpsMeds = [];
+      // ==========================================
+      // Discharge / Return Handoff
+      // ==========================================
 
-      if (newDischargeMed) {
-        const newName = getMedDisplayName(newDischargeMed);
-        const newSig = newDischargeMed.dosageInstruction?.[0]?.text || "Take as directed per discharge instructions";
-        returnList.push(`${newName} — ${newSig} (New / Updated Order — Reconcile & Fill)`);
-        returnIpsMeds.push(`${newName} — ${newSig} (New / Updated Order)`);
-        returnOrders.push({
-          status: "active",
-          med: `${newName} (Fill Immediately)`,
-          sig: `${newSig} (Verified at discharge)`,
-          qty: newDischargeMed.dispenseRequest?.quantity?.value || 30,
-          unit: newDischargeMed.dispenseRequest?.quantity?.unit || "tablets",
-          days: newDischargeMed.dispenseRequest?.expectedSupplyDuration?.value || 30,
-          refills: newDischargeMed.dispenseRequest?.numberOfRepeatsAllowed ?? 1,
-          requester: newDischargeMed.requester?.display || "Receiving Care Center Discharge Attending",
-          note: "Discharge prescription for continuity and primary care reconciliation."
-        });
+      // Present the same documented active requests
+      // until verified discharge changes are available.
+
+      const returnOrders = outboundOrders.map(
+        order => ({ ...order })
+      );
+
+      const returnList = [...outboundList];
+
+      const returnIpsMeds = [...outboundList];
+
+      const returnHighlight =
+        "Discharge medication changes not established from source data";
+
+      // Handle absence of active medication requests.
+      if (!baselinePool.length) {
+
+        outboundList.push(
+          "No active medication requests retrieved."
+        );
+
+        returnList.push(
+          "No active medication requests retrieved."
+        );
       }
 
-      remainingContinued.forEach(r => {
-        const name = getMedDisplayName(r);
-        const sig = r.dosageInstruction?.[0]?.text || "Continue home regimen";
-        returnList.push(`${name} — ${sig} (Continue)`);
-        returnIpsMeds.push(`${name} — ${sig} (Continue)`);
-        returnOrders.push({
-          status: "active",
-          med: `${name} (Continue)`,
-          sig: sig,
-          qty: r.dispenseRequest?.quantity?.value || 30,
-          unit: r.dispenseRequest?.quantity?.unit || "tablets",
-          days: r.dispenseRequest?.expectedSupplyDuration?.value || 30,
-          refills: r.dispenseRequest?.numberOfRepeatsAllowed ?? 2,
-          requester: r.requester?.display || "Receiving Care Center Discharge Attending",
-          note: "Continued therapy verified at discharge."
-        });
-      });
-
-      stoppedPool.forEach(r => {
-        const name = getMedDisplayName(r);
-        returnList.push(`${name} — Stopped / Discontinued at Discharge (Do Not Refill)`);
-        returnIpsMeds.push(`${name} — Stopped / Discontinued at Discharge`);
-        returnOrders.push({
-          status: "stopped",
-          med: `${name} (Discontinue / Do Not Refill)`,
-          sig: "Stopped at discharge medication reconciliation",
-          qty: 0,
-          unit: "tablets",
-          days: 0,
-          refills: 0,
-          requester: "Receiving Care Center Discharge Attending",
-          note: "Stop order: deactivate remaining refills."
-        });
-      });
-
-      const newMedLabel = newDischargeMed ? getMedDisplayName(newDischargeMed) : "Discharge regimen";
-      const stoppedLabel = stoppedPool.length ? ` | Stopped: ${stoppedPool.map(getMedDisplayName).join(", ")}` : "";
-      const returnHighlight = `${newMedLabel} (Active / Reconciled)${stoppedLabel}`;
-
+      // Preserve the existing application structure.
       return {
         outboundHighlight,
         returnHighlight,
@@ -2006,7 +2005,6 @@
         returnIpsMeds
       };
     }
-
     // ==========================================
     // MESA VALLEY CLINICIANS & PATIENTS ROSTER
     // ==========================================
@@ -3178,26 +3176,129 @@
         allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
       }
 
-      const rxEntries = orders.map((ord, idx) => wrapEntry({
-        resourceType: "MedicationRequest",
-        id: `rx-transfer-${idx + 1}-${crypto.randomUUID().slice(0, 8)}`,
-        status: ord.status,
-        intent: "order",
-        authoredOn: nowIso,
-        subject: { reference: patientEntry.fullUrl, display: currentPatientName },
-        requester: { display: ord.requester },
-        performer: { display: targetPharmacy },
-        medicationCodeableConcept: { text: ord.med },
-        dosageInstruction: [{ text: ord.sig }],
-        dispenseRequest: {
-          performer: { display: targetPharmacy },
-          numberOfRepeatsAllowed: ord.refills,
-          quantity: { value: ord.qty, unit: ord.unit },
-          expectedSupplyDuration: { value: ord.days, unit: "days" }
-        },
-        substitution: { allowedBoolean: true },
-        note: [{ text: `Destination Pharmacy: ${targetPharmacy} | ${ord.note}` }]
-      }));
+      // ==========================================
+      // Preserve Original FHIR Medication Requests
+      // ==========================================
+
+      const rxEntries = orders.map((ord, idx) => {
+
+        // ========================================
+        // Live SMART on FHIR sandbox records
+        // ========================================
+
+        if (isLiveFhir) {
+
+          const source = ord.sourceResource;
+
+          // Verify the original medication resource
+          if (
+            !source ||
+            source.resourceType !== "MedicationRequest"
+          ) {
+            throw new Error(
+              "Original medication request unavailable."
+            );
+          }
+
+          // Confirm the request belongs to this patient
+          const patientId = currentPatientResource.id;
+          const subjectRef = source.subject?.reference;
+
+          if (
+            !patientId ||
+            !subjectRef ||
+            !(
+              subjectRef === `Patient/${patientId}` ||
+              subjectRef === `urn:uuid:${patientId}` ||
+              subjectRef.endsWith(`/Patient/${patientId}`)
+            )
+          ) {
+            throw new Error(
+              "Unable to verify medication patient reference."
+            );
+          }
+
+          // Copy the original FHIR medication request
+          // without modifying the source record.
+          const medicationRequest = structuredClone(source);
+
+          // Link the medication to the patient
+          // within the new FHIR document bundle.
+          medicationRequest.subject = {
+            ...medicationRequest.subject,
+            reference: patientEntry.fullUrl
+          };
+
+          // Preserve original prescription dates,
+          // medication coding, dosage instructions,
+          // quantities, refills and substitution rules.
+
+          return wrapEntry(medicationRequest);
+        }
+
+        // ========================================
+        // Original Mesa Valley simulation
+        // ========================================
+
+        return wrapEntry({
+          resourceType: "MedicationRequest",
+
+          id: `rx-transfer-${idx + 1}-${crypto.randomUUID().slice(0, 8)}`,
+
+          status: ord.status,
+
+          intent: "order",
+
+          authoredOn: nowIso,
+
+          subject: {
+            reference: patientEntry.fullUrl,
+            display: currentPatientName
+          },
+
+          requester: {
+            display: ord.requester
+          },
+
+          performer: {
+            display: targetPharmacy
+          },
+
+          medicationCodeableConcept: {
+            text: ord.med
+          },
+
+          dosageInstruction: [{
+            text: ord.sig
+          }],
+
+          dispenseRequest: {
+            performer: {
+              display: targetPharmacy
+            },
+
+            numberOfRepeatsAllowed: ord.refills,
+
+            quantity: {
+              value: ord.qty,
+              unit: ord.unit
+            },
+
+            expectedSupplyDuration: {
+              value: ord.days,
+              unit: "days"
+            }
+          },
+
+          substitution: {
+            allowedBoolean: true
+          },
+
+          note: [{
+            text: `SIMULATION ONLY — Destination Pharmacy: ${targetPharmacy} | ${ord.note}`
+          }]
+        });
+      });
 
       const composition = {
         resourceType: "Composition",

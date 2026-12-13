@@ -3088,6 +3088,10 @@
       return {
         resourceType: "Bundle",
         type: "document",
+        identifier: {
+          system: "urn:ietf:rfc:3986",
+          value: "urn:uuid:" + crypto.randomUUID()
+        },
         timestamp: nowIso,
         entry: entries
       };
@@ -3210,6 +3214,10 @@
         return {
           resourceType: "Bundle",
           type: "document",
+          identifier: {
+            system: "urn:ietf:rfc:3986",
+            value: "urn:uuid:" + crypto.randomUUID()
+          },
           timestamp: nowIso,
           entry: entries
         };
@@ -3268,6 +3276,10 @@
       return {
         resourceType: "Bundle",
         type: "document",
+        identifier: {
+          system: "urn:ietf:rfc:3986",
+          value: "urn:uuid:" + crypto.randomUUID()
+        },
         timestamp: nowIso,
         entry: entries
       };

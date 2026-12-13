@@ -1150,14 +1150,14 @@
       </div>
 
       <div class="card">
-        <h2>SMART Health Link (SHL) — Clinical Summary &amp; Local Pharmacy e-Prescription Transfer</h2>
+        <h2>Clinical Summary &amp; Pharmacy Handoff</h2>
         <p class="desc">
-          Generates two role-scoped encrypted HL7 SMART Health Links (<code>api.vaxx.link</code> + <code>viewer.tcpdev.org/shlink.html</code>) following HIPAA Minimum Necessary principles: <strong>QR #1</strong> shares the full International Patient Summary (IPS) with the receiving clinician, while <strong>QR #2</strong> packages only actionable new/changed prescriptions, stop orders, dispensing quantities, and allergy alerts for the patient's local retail pharmacy.
+          Generate two encrypted SMART Health Links. The clinical summary supports continuity of care, while the pharmacy handoff supports medication review and reconciliation.
         </p>
 
         <!-- Patient-Specific Local Pharmacy Destination Selector -->
         <div class="pharmacy-routing-box">
-          <h3>Destination Local Retail Pharmacy (For Cross-Network e-Prescription Transfer)</h3>
+          <h3>Pharmacy Selection for Medication Handoff</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
             Automatically matched to the patient's pharmacy on file, or choose another neighborhood pharmacy below to embed dispensing instructions, prescriber details, and discontinue orders into QR #2.
           </p>
@@ -1172,13 +1172,13 @@
             </div>
           </div>
           <div style="font-size: 0.82rem; font-weight: 600; color: #0f766e; margin-top: 6px;">
-            Actionable Orders Queued for Pharmacy QR #2:
+            Medication Requests Included in Pharmacy Handoff:
           </div>
           <ul id="rx-transfer-preview" class="rx-preview-pill-list"></ul>
         </div>
 
         <div class="btn-row">
-          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate Clinical &amp; Pharmacy Handoff QR Codes</button>
           <button id="btn-switch-patient" class="btn-secondary" type="button">Switch Patient</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s Tab Inactivity Logoff</button>
@@ -1213,23 +1213,23 @@
             </div>
           </div>
 
-          <!-- QR + LINK 2: E-PRESCRIPTION / PHARMACY TRANSFER -->
+          <!-- QR + LINK 2: MEDICATION RECONCILIATION & PHARMACY HANDOFF -->
           <div class="shl-card rx-card">
             <div class="shl-card-header">
-              <span class="shl-card-title">2. e-Prescription Transfer Packet (Rx)</span>
+              <span class="shl-card-title">2. Medication Reconciliation &amp; Pharmacy Handoff</span>
               <span class="shl-tag">Local Pharmacy</span>
             </div>
             <div class="shl-body">
               <div id="qrcode-rx" class="qr-frame"></div>
               <div class="shl-info">
-                <p id="rx-qr-desc">Actionable FHIR <code>MedicationRequest</code> dispensing packet with prescriber, quantity, refills, stop orders &amp; allergy alert.</p>
+              <p id="rx-qr-desc">Review documented medication requests and available allergy information. For medication reconciliation and clinical review only. This document does not authorize dispensing.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
-                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open e-Prescription Transfer in Viewer ↗</a>
+                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open Medication Summary</a>
                 </div>
                 <code id="shl-rx-string" class="shl-raw-code"></code>
                 <div class="btn-row">
-                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription Viewer Link</button>
+                <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy Medication Summary Link</button>
                 </div>
                 <div id="shl-rx-meta" class="shl-meta"></div>
               </div>
@@ -3361,17 +3361,47 @@
         });
       });
 
+      // ==========================================
+      // Medication Reconciliation & Pharmacy Handoff
+      // ==========================================
+
       const composition = {
         resourceType: "Composition",
         status: "final",
-        type: { coding: [{ system: "http://loinc.org", code: "57833-6", display: "Prescription for medication Document" }] },
-        subject: { reference: patientEntry.fullUrl },
+
+        // LOINC Medication Summary Document
+        type: {
+          coding: [{
+            system: "http://loinc.org",
+            code: "56445-0",
+            display: "Medication summary Document"
+          }]
+        },
+
+        subject: {
+          reference: patientEntry.fullUrl
+        },
+
         date: nowIso,
-        title: `e-Prescription Transfer Packet → ${targetPharmacy}`,
-        author: [{ display: "Cross-EHR Care Transition e-Prescribing Gateway" }],
+
+        title: `Medication Reconciliation & Pharmacy Handoff — ${targetPharmacy}`,
+
+        author: [{
+          display: "CareBridge Relay"
+        }],
+
         section: [
-          makeSection(`Dispensing Orders for ${targetPharmacy}`, "10160-0", rxEntries),
-          makeSection("Pharmacist Allergy Safety Check", "48765-2", allergyEntries)
+          makeSection(
+            "Medication Requests for Review",
+            "10160-0",
+            rxEntries
+          ),
+
+          makeSection(
+            "Allergies and Intolerances",
+            "48765-2",
+            allergyEntries
+          )
         ]
       };
 
@@ -3731,7 +3761,7 @@
       btn.disabled = true;
       btn.textContent = "Encrypting & Hosting on SHL Server...";
       statusEl.classList.remove("hidden");
-      statusEl.textContent = "Encrypting IPS Clinical Summary & Local Pharmacy e-Prescription Transfer Packet...";
+      statusEl.textContent = "Encrypting clinical summary and pharmacy handoff documents...";
 
       try {
         const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
@@ -3785,7 +3815,7 @@
 
         currentRxViewerUrl = await hostOnVaxxLink(
           rxBundle,
-          `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`
+          `Medication Summary — Pharmacy Handoff`
         );
 
         // HL7 Step 5 - Begin generating shareable QR codes
@@ -3811,8 +3841,11 @@
         });
         document.getElementById("link-open-rx").href = currentRxViewerUrl;
         document.getElementById("shl-rx-string").textContent = currentRxViewerUrl;
-        document.getElementById("rx-qr-desc").innerHTML = `<strong>Routed to:</strong> ${pharmacyShortName}<br/>Contains ${activeFillCount} actionable fill order(s)${stopCount ? ` + ${stopCount} discontinue stop order(s)` : ""}, prescriber details, quantity/refills &amp; allergy check (no unrelated chart notes).`;
-        document.getElementById("shl-rx-meta").textContent = "HIPAA Minimum Necessary Pharmacy Transfer Packet • Scan QR or click link";
+        document.getElementById("rx-qr-desc").textContent =
+          `Selected pharmacy: ${pharmacyShortName}. Review documented medication requests and available allergy information. If a prescription has not been received, contact the prescribing provider for verification.`;
+
+        document.getElementById("shl-rx-meta").textContent =
+          "Medication Reconciliation & Pharmacy Handoff | For clinical review and prescription verification support. Does not authorize dispensing.";
 
         statusEl.classList.add("hidden");
         shlBox.classList.remove("hidden");
@@ -3834,7 +3867,7 @@
         statusEl.textContent = `⚠️ ${err.message || String(err)}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Generate IPS & Pharmacy e-Prescription QR + Links";
+        btn.textContent = "Generate Clinical & Pharmacy Handoff QR Codes";
       }
     }
 
@@ -3909,7 +3942,7 @@
       navigator.clipboard.writeText(currentRxViewerUrl).then(() => {
         const btn = document.getElementById("btn-copy-rx-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy e-Prescription Viewer Link"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy Medication Summary Link"; }, 2000);
       });
     });
     document.getElementById("btn-switch-patient").addEventListener("click", async () => {

@@ -3026,6 +3026,60 @@
       } else {
         sec.emptyReason = { text: "No information available" };
       }
+
+       // ==========================================
+      // IPS Human-Readable Problems Narrative
+      // ==========================================
+
+      // Apply only to the Problems section
+      if (code === "11450-4") {
+
+        // Read each patient's condition
+        const rows = entries.map(({ resource: problem }) => {
+
+          // Extract the condition name
+          const name = problem.code?.text ||
+            problem.code?.coding?.[0]?.display ||
+            "Unnamed condition";
+
+          // Extract the clinical status
+          const status =
+            problem.clinicalStatus?.coding?.[0]?.code ||
+            problem.clinicalStatus?.text ||
+            "Status unknown";
+
+          // Combine status and condition name
+          let line = status + " — " + name;
+
+          // Include onset and end dates when available
+          if (problem.onsetDateTime)
+            line += " | Onset " + problem.onsetDateTime;
+
+          if (problem.abatementDateTime)
+            line += " | End " + problem.abatementDateTime;
+
+          // Safely format special characters for XHTML
+          const safe = line.replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+
+          return "<li>" + safe + "</li>";
+
+        });
+
+        // Create a readable list of conditions
+        const content = rows.length
+          ? "<ul>" + rows.join("") + "</ul>"
+          : "<p>No condition information available.</p>";
+
+        // Add the generated narrative to the FHIR section
+        sec.text = {
+          status: "generated",
+          div: '<div xmlns="http://www.w3.org/1999/xhtml">' +
+            content + '</div>'
+        };
+      }
+      
       return sec;
     }
 

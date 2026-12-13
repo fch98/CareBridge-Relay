@@ -3273,49 +3273,151 @@
       };
     }
 
-    async function hostOnVaxxLink(bundle, label) {
-      const jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      const keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      const key = base64url(keyBytes);
+    // ==========================================
+    // HL7 Steps 3 and 4 - Encrypt and Upload
+    // ==========================================
 
-      const token = await new jose.CompactEncrypt(
-        new TextEncoder().encode(JSON.stringify(bundle))
-      )
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
+    async function hostOnVaxxLink(bundle, label, trackIPS = false) {
 
-      const created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) {
-        throw new Error(`Could not create SMART Health Link (${created.status}).`);
+      let token;
+      let key;
+      let shl;
+
+      // ------------------------------------------
+      // STEP 3 - Encrypt the FHIR document
+      // ------------------------------------------
+
+      if (trackIPS) {
+        updateHL7Step("encrypt", "processing");
       }
-      const shl = await created.json();
 
-      const uploaded = await fetch(`https://api.vaxx.link/api/shl/${encodeURIComponent(shl.id)}/file`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: `Bearer ${shl.managementToken}`
-        },
-        body: token
-      });
-      if (!uploaded.ok) {
-        throw new Error(`Could not host encrypted summary (${uploaded.status}).`);
+      try {
+
+        const jose = await import(
+          "https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm"
+        );
+
+        // Generate a unique 256-bit encryption key
+        const keyBytes = crypto.getRandomValues(
+          new Uint8Array(32)
+        );
+
+        key = base64url(keyBytes);
+
+        // Encrypt the document using AES-256-GCM
+        token = await new jose.CompactEncrypt(
+          new TextEncoder().encode(JSON.stringify(bundle))
+        )
+          .setProtectedHeader({
+            alg: "dir",
+            enc: "A256GCM",
+            cty: "application/fhir+json"
+          })
+          .encrypt(keyBytes);
+
+        if (trackIPS) {
+          updateHL7Step("encrypt", "complete");
+        }
+
+      } catch (err) {
+
+        if (trackIPS) {
+          updateHL7Step("encrypt", "failed");
+        }
+
+        throw err;
       }
+
+      // ------------------------------------------
+      // STEP 4 - Upload the encrypted document
+      // ------------------------------------------
+
+      if (trackIPS) {
+        updateHL7Step("upload", "processing");
+      }
+
+      try {
+
+        // Create a SMART Health Link hosting location
+        const created = await fetch(
+          "https://api.vaxx.link/api/shl",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: "{}"
+          }
+        );
+
+        if (!created.ok) {
+          throw new Error(
+            `Could not create SMART Health Link (${created.status}).`
+          );
+        }
+
+        shl = await created.json();
+
+        // Verify the hosting service response
+        if (!shl.id || !shl.managementToken) {
+          throw new Error("Incomplete hosting service response.");
+        }
+
+        // Upload the encrypted document
+        const uploaded = await fetch(
+          `https://api.vaxx.link/api/shl/${encodeURIComponent(shl.id)}/file`,
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/fhir+json",
+              authorization: `Bearer ${shl.managementToken}`
+            },
+            body: token
+          }
+        );
+
+        if (!uploaded.ok) {
+          throw new Error(
+            `Could not host encrypted summary (${uploaded.status}).`
+          );
+        }
+
+        if (trackIPS) {
+          updateHL7Step("upload", "complete");
+        }
+
+      } catch (err) {
+
+        if (trackIPS) {
+          updateHL7Step("upload", "failed");
+        }
+
+        throw err;
+      }
+
+      // ------------------------------------------
+      // Prepare the SMART Health Link
+      // ------------------------------------------
 
       const payload = {
         url: `https://api.vaxx.link/api/shl/${shl.id}`,
         key: key,
         label: label
       };
-      const shlink = "shlink:/" + base64url(JSON.stringify(payload));
+
+      const shlink = "shlink:/" +
+        base64url(JSON.stringify(payload));
+
       return `https://viewer.tcpdev.org/shlink.html#${shlink}`;
     }
-
     async function generateDualSmartHealthLinks() {
+      
+      // Reset document generation stages
+      updateHL7Step("assemble", "waiting");
+      updateHL7Step("encrypt", "waiting");
+      updateHL7Step("upload", "waiting");
+      updateHL7Step("share", "waiting");
+      
       const btn = document.getElementById("btn-generate-shl");
       const statusEl = document.getElementById("shl-gen-status");
       const shlBox = document.getElementById("shl-output");
@@ -3335,12 +3437,46 @@
         const activeFillCount = actionableOrders.filter(o => o.status === "active").length;
         const stopCount = actionableOrders.filter(o => o.status === "stopped").length;
 
-        const ipsBundle = buildFullIpsBundle();
-        const rxBundle = buildPharmacyTransferBundle();
+        // ==========================================
+        // HL7 Step 2 - Assemble IPS Document Bundle
+        // ==========================================
 
-        currentSummaryViewerUrl = await hostOnVaxxLink(
+        updateHL7Step("assemble", "processing");
+
+        let ipsBundle;
+
+        try {
+
+          // Build the International Patient Summary
+          ipsBundle = buildFullIpsBundle();
+
+          // Verify basic FHIR document structure
+          if (
+            ipsBundle?.resourceType !== "Bundle" ||
+            ipsBundle.type !== "document" ||
+            !Array.isArray(ipsBundle.entry) ||
+            ipsBundle.entry[0]?.resource?.resourceType !== "Composition"
+          ) {
+            throw new Error("Invalid IPS document structure.");
+          }
+
+          // Document assembled successfully
+          updateHL7Step("assemble", "complete");
+
+        } catch (err) {
+
+          // Document assembly unsuccessful
+          updateHL7Step("assemble", "failed");
+          throw err;
+        }
+
+        // Build the separate pharmacy transfer packet
+        const rxBundle = buildPharmacyTransferBundle();
+        
+          currentSummaryViewerUrl = await hostOnVaxxLink(
           ipsBundle,
-          `International Patient Summary — ${currentPatientName} (${directionLabel})`
+          `International Patient Summary — ${currentPatientName} (${directionLabel})`,
+          true
         );
 
         currentRxViewerUrl = await hostOnVaxxLink(

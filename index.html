@@ -830,65 +830,161 @@
           <div style="display: flex; align-items: center;
                       gap: 16px; flex-wrap: wrap;">
 
-            <!-- My Care Guide: Knowledge and Guidance Logo -->
-            <svg width="82" height="82"
-                 viewBox="0 0 100 100"
+            <!-- My Care Guide | Florence Nightingale Lantern -->
+            <svg width="96" height="96"
+                 viewBox="0 0 140 140"
                  xmlns="http://www.w3.org/2000/svg"
-                 aria-hidden="true">
+                 role="img"
+                 aria-label="My Care Guide medical lantern">
 
-              <!-- Left page -->
-              <path d="M8 39
-                       Q28 35 47 51
-                       L47 86
-                       Q29 72 8 75 Z"
-                    fill="#073A69"/>
+              <defs>
 
-              <!-- Right page -->
-              <path d="M92 39
-                       Q72 35 53 51
-                       L53 86
-                       Q71 72 92 75 Z"
-                    fill="#0F766E"/>
+                <!-- Soft golden illumination -->
+                <radialGradient id="mcgGlow">
+                  <stop offset="0%" stop-color="#FFD166"
+                        stop-opacity="0.95"/>
+                  <stop offset="55%" stop-color="#FFD166"
+                        stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#FFD166"
+                        stop-opacity="0"/>
+                </radialGradient>
 
-              <!-- Left inner page -->
-              <path d="M17 31
-                       Q34 32 47 44
-                       L47 73
-                       Q33 62 17 62 Z"
-                    fill="#DCEAF5"
-                    stroke="#073A69"
+                <!-- Illuminated lantern glass -->
+                <linearGradient id="mcgGlass"
+                                x1="0%" y1="0%"
+                                x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#FFF1CA"/>
+                  <stop offset="50%" stop-color="#F5B83D"/>
+                  <stop offset="100%" stop-color="#FFF1CA"/>
+                </linearGradient>
+
+                <!-- Teal metal detailing -->
+                <linearGradient id="mcgTeal">
+                  <stop offset="0%" stop-color="#0F766E"/>
+                  <stop offset="45%" stop-color="#42B9B4"/>
+                  <stop offset="100%" stop-color="#075E62"/>
+                </linearGradient>
+
+                <!-- Navy metal detailing -->
+                <linearGradient id="mcgNavy">
+                  <stop offset="0%" stop-color="#173F61"/>
+                  <stop offset="50%" stop-color="#285778"/>
+                  <stop offset="100%" stop-color="#082D4B"/>
+                </linearGradient>
+
+              </defs>
+
+              <!-- Ambient golden glow -->
+              <ellipse cx="70" cy="82"
+                       rx="69" ry="49"
+                       fill="url(#mcgGlow)"/>
+
+              <!-- Lantern handle -->
+              <path d="M51 40 V28
+                       A19 19 0 0 1 89 28
+                       V40"
+                    fill="none"
+                    stroke="#102F46"
+                    stroke-width="3"
+                    stroke-linecap="round"/>
+
+              <!-- Top knob -->
+              <circle cx="70" cy="34" r="5"
+                      fill="url(#mcgTeal)"
+                      stroke="#102F46"
+                      stroke-width="2.5"/>
+
+              <!-- Top cap -->
+              <rect x="57" y="35"
+                    width="26" height="7"
+                    rx="3.5"
+                    fill="url(#mcgTeal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <!-- Lantern crown -->
+              <path d="M46 53
+                       Q48 43 58 42
+                       H82
+                       Q92 43 94 53 Z"
+                    fill="url(#mcgNavy)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <!-- Upper teal bands -->
+              <rect x="41" y="51"
+                    width="58" height="6"
+                    rx="3"
+                    fill="url(#mcgTeal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <rect x="41" y="57"
+                    width="58" height="6"
+                    rx="3"
+                    fill="url(#mcgTeal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <!-- Golden glass chamber -->
+              <path d="M48 63
+                       H92 L98 74
+                       V104 L92 115
+                       H48 L42 104
+                       V74 Z"
+                    fill="url(#mcgGlass)"
+                    stroke="#102F46"
+                    stroke-width="2.5"
+                    stroke-linejoin="round"/>
+
+              <!-- Glass frame -->
+              <path d="M57 63 L53 74
+                       V104 L57 115
+                       M83 63 L87 74
+                       V104 L83 115
+                       M42 74 H98
+                       M42 104 H98"
+                    fill="none"
+                    stroke="#17394D"
                     stroke-width="2"
                     stroke-linejoin="round"/>
 
-              <!-- Right inner page -->
-              <path d="M83 31
-                       Q66 32 53 44
-                       L53 73
-                       Q67 62 83 62 Z"
-                    fill="#D5F3EF"
-                    stroke="#0F766E"
-                    stroke-width="2"
-                    stroke-linejoin="round"/>
+              <!-- Medical cross -->
+              <path d="M66 78
+                       H74 V85
+                       H81 V93
+                       H74 V100
+                       H66 V93
+                       H59 V85
+                       H66 Z"
+                    fill="#FFFFFF"/>
 
-              <!-- Florence Nightingale-inspired flame -->
-              <path d="M52 5
-                       C54 17 66 20 63 32
-                       C61 40 55 44 49 44
-                       C39 44 33 36 36 27
-                       C38 21 43 18 43 13
-                       C46 16 47 19 47 23
-                       C52 18 53 12 52 5 Z"
-                    fill="#E8A317"/>
+              <!-- Lower teal bands -->
+              <rect x="41" y="114"
+                    width="58" height="6"
+                    rx="3"
+                    fill="url(#mcgTeal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
 
-              <!-- Inner flame -->
-              <path d="M51 23
-                       C52 29 58 31 55 37
-                       C53 42 46 42 44 37
-                       C42 32 48 30 51 23 Z"
-                    fill="#FFF3C4"/>
+              <rect x="41" y="120"
+                    width="58" height="6"
+                    rx="3"
+                    fill="url(#mcgTeal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <!-- Lantern base -->
+              <path d="M47 126 H93
+                       L87 132
+                       Q85 134 81 134
+                       H59
+                       Q55 134 53 132 Z"
+                    fill="url(#mcgNavy)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
 
             </svg>
-
             <!-- Application identity -->
             <div>
 

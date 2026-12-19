@@ -830,157 +830,299 @@
           <div style="display: flex; align-items: center;
                       gap: 16px; flex-wrap: wrap;">
 
-            <!-- My Care Guide | Florence Nightingale Lantern -->
-            <svg width="96" height="96"
-                 viewBox="0 0 140 140"
+            <!-- My Care Guide | Digital Healthcare Lantern -->
+            <svg width="115" height="125"
+                 viewBox="0 0 180 200"
                  xmlns="http://www.w3.org/2000/svg"
                  role="img"
-                 aria-label="My Care Guide medical lantern">
+                 aria-label="My Care Guide digital healthcare lantern">
 
               <defs>
 
-                <!-- Soft golden illumination -->
-                <radialGradient id="mcgGlow">
-                  <stop offset="0%" stop-color="#FFD166"
-                        stop-opacity="0.95"/>
-                  <stop offset="55%" stop-color="#FFD166"
-                        stop-opacity="0.45"/>
-                  <stop offset="100%" stop-color="#FFD166"
+                <!-- Metallic navy and teal -->
+                <linearGradient id="guideMetal">
+                  <stop offset="0%" stop-color="#102F46"/>
+                  <stop offset="35%" stop-color="#28556A"/>
+                  <stop offset="65%" stop-color="#164758"/>
+                  <stop offset="100%" stop-color="#082A40"/>
+                </linearGradient>
+
+                <!-- Golden illumination -->
+                <radialGradient id="guideGold">
+                  <stop offset="0%" stop-color="#FFF5C7"/>
+                  <stop offset="55%" stop-color="#F6C967"
+                        stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="#F6C967"
                         stop-opacity="0"/>
                 </radialGradient>
 
-                <!-- Illuminated lantern glass -->
-                <linearGradient id="mcgGlass"
-                                x1="0%" y1="0%"
-                                x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#FFF1CA"/>
-                  <stop offset="50%" stop-color="#F5B83D"/>
-                  <stop offset="100%" stop-color="#FFF1CA"/>
+                <!-- Medical cross illumination -->
+                <radialGradient id="guideGlass">
+                  <stop offset="0%" stop-color="#46D8CE"/>
+                  <stop offset="55%" stop-color="#176B76"/>
+                  <stop offset="100%" stop-color="#102F46"/>
+                </radialGradient>
+
+                <linearGradient id="guideCircuit">
+                  <stop offset="0%" stop-color="#F1C365"/>
+                  <stop offset="100%" stop-color="#48D8D2"/>
                 </linearGradient>
 
-                <!-- Teal metal detailing -->
-                <linearGradient id="mcgTeal">
-                  <stop offset="0%" stop-color="#0F766E"/>
-                  <stop offset="45%" stop-color="#42B9B4"/>
-                  <stop offset="100%" stop-color="#075E62"/>
-                </linearGradient>
-
-                <!-- Navy metal detailing -->
-                <linearGradient id="mcgNavy">
-                  <stop offset="0%" stop-color="#173F61"/>
-                  <stop offset="50%" stop-color="#285778"/>
-                  <stop offset="100%" stop-color="#082D4B"/>
-                </linearGradient>
+                <filter id="guideGlow"
+                        x="-100%" y="-100%"
+                        width="300%" height="300%">
+                  <feGaussianBlur stdDeviation="2.5"
+                                  result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
 
               </defs>
 
-              <!-- Ambient golden glow -->
-              <ellipse cx="70" cy="82"
-                       rx="69" ry="49"
-                       fill="url(#mcgGlow)"/>
+              <!-- Ambient lantern light -->
+              <ellipse cx="90" cy="115"
+                       rx="73" ry="66"
+                       fill="url(#guideGold)"/>
 
-              <!-- Lantern handle -->
-              <path d="M51 40 V28
-                       A19 19 0 0 1 89 28
-                       V40"
+              <!-- Outer digital connections -->
+              <g fill="none"
+                 stroke="#32BDB7"
+                 stroke-width="1.7"
+                 stroke-linecap="round">
+
+                <path d="M32 84 Q13 116 32 151"/>
+                <path d="M148 84 Q167 116 148 151"/>
+
+              </g>
+
+              <g fill="#42D5CB" filter="url(#guideGlow)">
+                <circle cx="32" cy="84" r="3"/>
+                <circle cx="32" cy="151" r="3"/>
+                <circle cx="148" cy="84" r="3"/>
+                <circle cx="148" cy="151" r="3"/>
+              </g>
+
+              <!-- Wireless connectivity -->
+              <g fill="none"
+                 stroke="#148B91"
+                 stroke-width="2.2"
+                 stroke-linecap="round">
+
+                <path d="M7 113 Q15 105 23 113"/>
+                <path d="M10 117 Q15 112 20 117"/>
+                <path d="M13 121 Q15 119 17 121"/>
+
+                <path d="M157 113 Q165 105 173 113"/>
+                <path d="M160 117 Q165 112 170 117"/>
+                <path d="M163 121 Q165 119 167 121"/>
+
+              </g>
+
+              <!-- Traditional lantern handle -->
+              <path d="M47 73
+                       Q43 68 49 60
+                       V48
+                       A41 41 0 0 1 131 48
+                       V60
+                       Q137 68 133 73"
                     fill="none"
                     stroke="#102F46"
-                    stroke-width="3"
+                    stroke-width="6"
                     stroke-linecap="round"/>
 
-              <!-- Top knob -->
-              <circle cx="70" cy="34" r="5"
-                      fill="url(#mcgTeal)"
-                      stroke="#102F46"
-                      stroke-width="2.5"/>
+              <path d="M49 67 V48
+                       A41 41 0 0 1 131 48
+                       V67"
+                    fill="none"
+                    stroke="url(#guideCircuit)"
+                    stroke-width="2"/>
 
-              <!-- Top cap -->
-              <rect x="57" y="35"
-                    width="26" height="7"
-                    rx="3.5"
-                    fill="url(#mcgTeal)"
+              <!-- Top illuminated connection -->
+              <circle cx="90" cy="7" r="5"
+                      fill="#B9FFF5"
+                      stroke="#148B91"
+                      stroke-width="2"
+                      filter="url(#guideGlow)"/>
+
+              <!-- Lantern support frame -->
+              <path d="M72 65
+                       Q49 61 46 83
+                       L37 143
+                       Q34 158 55 164
+                       H125
+                       Q146 158 143 143
+                       L134 83
+                       Q131 61 108 65"
+                    fill="none"
                     stroke="#102F46"
-                    stroke-width="2.5"/>
+                    stroke-width="12"
+                    stroke-linejoin="round"/>
+
+              <path d="M72 65
+                       Q49 61 46 83
+                       L37 143
+                       Q34 158 55 164
+                       H125
+                       Q146 158 143 143
+                       L134 83
+                       Q131 61 108 65"
+                    fill="none"
+                    stroke="url(#guideCircuit)"
+                    stroke-width="3.5"
+                    stroke-linejoin="round"/>
 
               <!-- Lantern crown -->
-              <path d="M46 53
-                       Q48 43 58 42
-                       H82
-                       Q92 43 94 53 Z"
-                    fill="url(#mcgNavy)"
-                    stroke="#102F46"
-                    stroke-width="2.5"/>
-
-              <!-- Upper teal bands -->
-              <rect x="41" y="51"
-                    width="58" height="6"
-                    rx="3"
-                    fill="url(#mcgTeal)"
-                    stroke="#102F46"
-                    stroke-width="2.5"/>
-
-              <rect x="41" y="57"
-                    width="58" height="6"
-                    rx="3"
-                    fill="url(#mcgTeal)"
-                    stroke="#102F46"
-                    stroke-width="2.5"/>
-
-              <!-- Golden glass chamber -->
-              <path d="M48 63
-                       H92 L98 74
-                       V104 L92 115
-                       H48 L42 104
-                       V74 Z"
-                    fill="url(#mcgGlass)"
-                    stroke="#102F46"
-                    stroke-width="2.5"
-                    stroke-linejoin="round"/>
-
-              <!-- Glass frame -->
-              <path d="M57 63 L53 74
-                       V104 L57 115
-                       M83 63 L87 74
-                       V104 L83 115
-                       M42 74 H98
-                       M42 104 H98"
+              <path d="M83 43 V38
+                       Q90 28 97 38 V43"
                     fill="none"
-                    stroke="#17394D"
-                    stroke-width="2"
+                    stroke="#102F46"
+                    stroke-width="3"/>
+
+              <path d="M66 49
+                       Q90 31 114 49 Z"
+                    fill="url(#guideMetal)"
+                    stroke="#102F46"
+                    stroke-width="2.5"/>
+
+              <rect x="73" y="49"
+                    width="34" height="8"
+                    fill="url(#guideMetal)"
+                    stroke="#102F46"
+                    stroke-width="2"/>
+
+              <path d="M68 55 H112
+                       L116 78 H64 Z"
+                    fill="url(#guideMetal)"
+                    stroke="#102F46"
+                    stroke-width="3"
                     stroke-linejoin="round"/>
 
-              <!-- Medical cross -->
-              <path d="M66 78
-                       H74 V85
-                       H81 V93
-                       H74 V100
-                       H66 V93
-                       H59 V85
-                       H66 Z"
-                    fill="#FFFFFF"/>
+              <!-- Upper digital circuitry -->
+              <g fill="none"
+                 stroke="url(#guideCircuit)"
+                 stroke-width="1.7"
+                 stroke-linecap="round">
 
-              <!-- Lower teal bands -->
-              <rect x="41" y="114"
-                    width="58" height="6"
-                    rx="3"
-                    fill="url(#mcgTeal)"
+                <path d="M73 61 H88 L93 66 H106"/>
+                <path d="M73 67 H84"/>
+                <path d="M73 73 H94 L100 68"/>
+              </g>
+
+              <g fill="#74F1E4">
+                <circle cx="106" cy="66" r="2"/>
+                <circle cx="84" cy="67" r="2"/>
+                <circle cx="100" cy="68" r="2"/>
+              </g>
+
+              <!-- Crown base -->
+              <path d="M72 78 H108
+                       L116 87 H64 Z"
+                    fill="url(#guideMetal)"
+                    stroke="#102F46"
+                    stroke-width="3"/>
+
+              <!-- Illuminated medical chamber -->
+              <circle cx="90" cy="118" r="32"
+                      fill="#F8D481"
+                      fill-opacity="0.55"/>
+
+              <circle cx="90" cy="118" r="26"
+                      fill="url(#guideGlass)"
+                      stroke="#1A485C"
+                      stroke-width="2.5"/>
+
+              <!-- Circular digital accents -->
+              <g fill="none"
+                 stroke="#7CEBDC"
+                 stroke-width="1.5"
+                 stroke-linecap="round">
+
+                <path d="M96 97 A22 22 0 0 1 110 109"/>
+                <path d="M97 101 A18 18 0 0 1 106 109"/>
+                <path d="M70 126 A22 22 0 0 0 83 139"/>
+                <path d="M74 126 A18 18 0 0 0 83 135"/>
+
+              </g>
+
+              <!-- Healthcare cross -->
+              <path d="M85 105 H95
+                       V113 H103 V123
+                       H95 V131 H85
+                       V123 H77 V113
+                       H85 Z"
+                    fill="#F4FFFD"
+                    filter="url(#guideGlow)"/>
+
+              <!-- Connected data pathways -->
+              <path d="M40 118 H64
+                       M116 118 H140"
+                    stroke="url(#guideCircuit)"
+                    stroke-width="2.8"
+                    fill="none"/>
+
+              <g filter="url(#guideGlow)">
+                <circle cx="40" cy="118" r="3.5"
+                        fill="#FFF1B8"/>
+                <circle cx="64" cy="118" r="3"
+                        fill="#C9FFF7"/>
+                <circle cx="116" cy="118" r="3"
+                        fill="#C9FFF7"/>
+                <circle cx="140" cy="118" r="3.5"
+                        fill="#65F1DD"/>
+                <circle cx="135" cy="91" r="2.5"
+                        fill="#65F1DD"/>
+              </g>
+
+              <!-- Lower lantern chamber -->
+              <path d="M65 145 H115
+                       L109 153 H71 Z"
+                    fill="url(#guideMetal)"
                     stroke="#102F46"
                     stroke-width="2.5"/>
 
-              <rect x="41" y="120"
-                    width="58" height="6"
-                    rx="3"
-                    fill="url(#mcgTeal)"
+              <rect x="76" y="153"
+                    width="28" height="9"
+                    fill="url(#guideMetal)"
                     stroke="#102F46"
-                    stroke-width="2.5"/>
+                    stroke-width="2"/>
 
-              <!-- Lantern base -->
-              <path d="M47 126 H93
-                       L87 132
-                       Q85 134 81 134
-                       H59
-                       Q55 134 53 132 Z"
-                    fill="url(#mcgNavy)"
+              <!-- Digital lantern base -->
+              <path d="M55 186 V174
+                       Q58 161 75 160
+                       H105
+                       Q122 161 125 174
+                       V186 Z"
+                    fill="url(#guideMetal)"
+                    stroke="#102F46"
+                    stroke-width="3"/>
+
+              <!-- Lower circuitry -->
+              <g fill="none"
+                 stroke="url(#guideCircuit)"
+                 stroke-width="1.8"
+                 stroke-linecap="round">
+
+                <path d="M64 180 V175 H78"/>
+                <path d="M72 180 H106"/>
+                <path d="M106 175 H116 V181"/>
+                <path d="M73 168 H87"/>
+                <path d="M96 166 V171
+                         M101 166 V171
+                         M106 166 V171"/>
+
+              </g>
+
+              <circle cx="90" cy="180" r="2.5"
+                      fill="#79F7E5"
+                      filter="url(#guideGlow)"/>
+
+              <!-- Foundation -->
+              <rect x="50" y="186"
+                    width="80" height="8"
+                    rx="4"
+                    fill="url(#guideMetal)"
                     stroke="#102F46"
                     stroke-width="2.5"/>
 

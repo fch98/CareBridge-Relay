@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CareBridge Relay | Connecting Every Transition of Care</title>
+  <title>My Care Guide | Powered by ChartStride</title>
   <!-- Official SMART on FHIR JavaScript Client -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
   <!-- QR Code Generator for SMART Health Link -->
@@ -724,7 +724,7 @@
     }
 
     /* ==========================================
-   CareBridge Relay - HL7 Progress Tracker
+   My Care Guide - HL7 Progress Tracker
    ========================================== */
 
 .hl7-progress {
@@ -824,16 +824,129 @@
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>CareBridge <span style="color: #0FA2B2;">Relay</span></h1>
-        <p class="subtitle">Connecting every transition of care.</p>
-      </div>
+        <!-- My Care Guide | Powered by ChartStride -->
+        <div style="flex: 1; min-width: 0;">
+
+          <div style="display: flex; align-items: center;
+                      gap: 16px; flex-wrap: wrap;">
+
+            <!-- Original lamp logo inspired by Florence Nightingale -->
+            <svg width="82" height="82"
+                 viewBox="0 0 100 100"
+                 xmlns="http://www.w3.org/2000/svg"
+                 aria-hidden="true">
+
+              <!-- Circular healthcare pathway -->
+              <circle cx="50" cy="50" r="46"
+                      fill="#EAF7F8"
+                      stroke="#0F766E"
+                      stroke-width="2.5"/>
+
+              <!-- Lamp handle -->
+              <path d="M35 32 V23
+                       Q50 5 65 23 V32"
+                    fill="none"
+                    stroke="#073A69"
+                    stroke-width="4"
+                    stroke-linecap="round"/>
+
+              <!-- Lamp roof -->
+              <path d="M25 36 L36 27 H64 L75 36 Z"
+                    fill="#073A69"/>
+
+              <!-- Lamp glass -->
+              <path d="M31 39 H69 L64 70 H36 Z"
+                    fill="#FFFFFF"
+                    stroke="#0F766E"
+                    stroke-width="3"/>
+
+              <!-- Golden flame -->
+              <path d="M50 43
+                       C55 52 62 54 57 63
+                       C54 69 44 69 41 62
+                       C37 54 47 51 50 43 Z"
+                    fill="#E9A11B"/>
+
+              <!-- Inner flame -->
+              <path d="M50 53
+                       Q59 65 50 65
+                       Q42 65 50 53 Z"
+                    fill="#FFF1B8"/>
+
+              <!-- Lamp base -->
+              <rect x="28" y="71"
+                    width="44" height="7"
+                    rx="3" fill="#073A69"/>
+
+              <!-- Connected healthcare nodes -->
+              <path d="M35 84 H65"
+                    stroke="#0F766E"
+                    stroke-width="2"/>
+
+              <circle cx="35" cy="84" r="3"
+                      fill="#0F766E"/>
+              <circle cx="50" cy="84" r="3"
+                      fill="#0F766E"/>
+              <circle cx="65" cy="84" r="3"
+                      fill="#0F766E"/>
+
+            </svg>
+
+            <!-- Application identity -->
+            <div>
+
+              <h1 style="margin: 0;
+                         color: #073A69;
+                         font-size: clamp(1.7rem, 4vw, 2.5rem);
+                         font-weight: 700;
+                         letter-spacing: -0.5px;">
+
+                My Care <span style="color: #0F766E;">Guide</span>
+
+              </h1>
+
+              <p style="margin: 4px 0;
+                        color: #073A69;
+                        font-size: 1.02rem;
+                        font-weight: 600;">
+
+                Understand your care. Know your next step.
+
+              </p>
+
+              <p style="margin: 4px 0;
+                        color: #52606D;
+                        font-size: 0.85rem;">
+
+                Powered by
+                <strong style="color: #0F766E;">
+                  ChartStride
+                </strong>
+
+              </p>
+
+            </div>
+          </div>
+
+          <!-- Application mission -->
+          <p style="margin: 16px 0 4px;
+                    color: #52606D;
+                    font-size: 0.95rem;
+                    line-height: 1.6;">
+
+            Connecting healthcare information.
+            Simplifying medical language.
+            Supporting patients through every transition.
+
+          </p>
+
+        </div>
       <div id="session-action-bar" class="btn-row hidden">
         <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Log Off Now</button>
       </div>
     </header>
 
-    <!-- CareBridge Relay - HL7 Workflow Progress Tracker -->
+    <!-- My Care Guide - HL7 Workflow Progress Tracker -->
 
     <details id="workflow-details"
              style="margin: 15px 0;
@@ -976,7 +1089,7 @@
       <div id="gw-step-approve" class="hidden">
         <h2>Authorize App Launch</h2>
         <p class="desc">
-          <strong>CareBridge Relay</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
+          <strong>My Care Guide</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
         </p>
         <ul class="scope-list">
           <li><strong>Patient demographics</strong> (<code>Patient</code>) — Read name, date of birth, and sex for chart identification</li>
@@ -2881,7 +2994,7 @@
       });
     }
         // ==========================================
-    // CareBridge Relay - HL7 Workflow Tracker
+    // My Care Guide - HL7 Workflow Tracker
     // ==========================================
 
     function updateHL7Step(stepName, status) {
@@ -3387,7 +3500,7 @@
         title: `Medication Reconciliation & Pharmacy Handoff — ${targetPharmacy}`,
 
         author: [{
-          display: "CareBridge Relay"
+          display: "My Care Guide"
         }],
 
         section: [
@@ -3514,7 +3627,7 @@
           subject: { reference: patientEntry.fullUrl },
           date: nowIso,
           title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
-          author: [{ display: "CareBridge Relay" }],
+          author: [{ display: "My Care Guide" }],
           section: [
             makeSection("Problems", "11450-4", problemEntries),
             makeSection("Allergies and intolerances", "48765-2", allergyEntries),
@@ -3575,7 +3688,7 @@
         subject: { reference: patientEntry.fullUrl },
         date: nowIso,
         title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
-        author: [{ display: "CareBridge Relay" }],
+        author: [{ display: "My Care Guide" }],
         section: [
           makeSection("Problems", "11450-4", problemEntries),
           makeSection("Allergies and intolerances", "48765-2", allergyEntries),

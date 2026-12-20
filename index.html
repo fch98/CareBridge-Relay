@@ -402,12 +402,14 @@
     /* Vitals Grid */
     .vitals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(180px,100%), 1fr));
       gap: 12px;
       margin-top: 10px;
     }
 
     .vital-box {
+      min-width: 0;
+      overflow-wrap: anywhere;
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -819,6 +821,18 @@
         grid-template-columns: 1fr;
     }
 }
+  
+    .care-selectors{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;margin-top:16px}
+    .care-selectors label,.care-selectors strong{display:block;font-size:.9rem;font-weight:650;margin:0 0 7px;color:#073a69}
+    .care-selectors select,.care-selectors .toggle-group{width:100%;min-height:46px;margin:0;box-sizing:border-box}
+    .care-selectors button{flex:1;padding:9px 6px;white-space:normal;line-height:1.35}
+    .handoff-check{border:1px solid #d5e4ea;border-radius:9px;overflow:hidden}
+    .handoff-check summary{cursor:pointer;color:#073a69;background:#f1f7fb;padding:14px;font-weight:650}
+    .handoff-check p{padding:0 14px;line-height:1.5;font-size:.87rem}
+    .handoff-check>div{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:10px 14px;border-top:1px solid #e4ebef;font-size:.9rem;line-height:1.5}
+    .handoff-check .needs-review strong{color:#834509}
+    .handoff-check .present strong{color:#0f766e}
+    @media(max-width:740px){.care-selectors,.handoff-check>div{grid-template-columns:minmax(0,1fr)}.handoff-check>div{gap:2px}}
   </style>
 </head>
 <body>
@@ -1343,15 +1357,24 @@
 
     <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
     <section id="summary-view" class="hidden">
-      <div class="card direction-bar">
-        <div>
-          <strong>Handoff Direction:</strong>
-          <div id="active-facility-label" class="badge-context">Connected: Mesa Valley Rural Health Clinic</div>
-        </div>
-        <div class="btn-row">
-          <div class="toggle-group">
-            <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
-            <button id="btn-return" class="toggle-btn" type="button">2. Discharge / Return Handoff</button>
+      <div class="card">
+        <div id="active-facility-label" class="badge-context"></div>
+        <div class="care-selectors">
+          <div>
+            <label for="care-transition">Care transition</label>
+            <select id="care-transition" autocomplete="off">
+              <option value="emergency">Emergency / Hospital Transfer</option>
+              <option value="specialist">Specialist Referral</option>
+              <option value="discharge">Hospital Discharge</option>
+              <option value="continuing">Continuing Care / Rehabilitation</option>
+            </select>
+          </div>
+          <div>
+            <strong id="stage-label">Handoff stage</strong>
+            <div class="toggle-group" role="group" aria-labelledby="stage-label">
+              <button id="btn-outbound" class="toggle-btn active" type="button">Transfer to Hospital</button>
+              <button id="btn-return" class="toggle-btn" type="button">Return &amp; Follow-Up</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2032,8 +2055,22 @@
       return list.length ? list.slice(0,4).join("; ") + (list.length > 4 ? " (+" + (list.length-4) + " more in Problems)" : "")
         : "No conditions marked active in the retrieved records.";
     }
+    // Display only. The FHIR export uses the original observation resources.
+    function displayRecordedTime(raw) {
+      if (!raw) return "Date unavailable";
+      if (!raw.includes("T")) return raw;
+      const dt=new Date(raw);
+      if (!Number.isFinite(dt.getTime())) return raw;
+      return dt.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",
+        hour:"numeric",minute:"2-digit",timeZone:"UTC"}) + " UTC";
+    }
+    function displayReading(n,digits) {
+      if (!Number.isFinite(n)) return String(n);
+      const rounded = Number(n.toFixed(digits));
+      return String(rounded === 0 && n !== 0 ? n : rounded);
+    }
     function buildSandboxVitalsAndLabs(mode) {
-      const result = { labs: [], phaseNote: "Latest available readings in retrieved observations. Dates may differ." +
+      const result = { labs: [], phaseNote: "Latest retrieved readings, rounded for display. Check each date. Readings may be historical." +
         (mode === "return" ? " Discharge measurements and follow-up orders have not been verified." : "") };
       const coded = (r, ...codes) => r?.code?.coding?.some(c =>
         (!c.system || c.system === "http://loinc.org") && codes.includes(c.code));
@@ -2052,12 +2089,15 @@
           if (a?.value == null || b?.value == null) continue;
           const unit = a.unit || a.code;
           val = unit && unit === (b.unit || b.code) && !a.comparator && !b.comparator
-            ? a.value + "/" + b.value + " " + unit : qty(a) + " / " + qty(b);
+            ? displayReading(a.value,0) + "/" + displayReading(b.value,0) + " " + (unit === "mm[Hg]" ? "mmHg" : unit) : qty(a) + " / " + qty(b);
         } else if (coded(r,"8867-4")) key = "hr";
         else if (coded(r,"2708-6","59408-5")) key = "spo2";
         else if (coded(r,"29463-7","3141-9")) key = "weight";
         if (key) {
-          if (val && !result[key]) result[key] = { val, date };
+          if (key !== "bp" && val && !r.valueQuantity.comparator) {
+            val = qty({...r.valueQuantity, value: displayReading(r.valueQuantity.value,1)});
+          }
+          if (val && !result[key]) result[key] = { val, date: stamp(r) ? displayRecordedTime(stamp(r)) : "Measurement date unavailable" };
         } else if (result.labs.length < 15) {
           const value = val || r.valueString || (r.valueCodeableConcept && recordedName(r.valueCodeableConcept)) || "—";
           result.labs.push({date,sortDate:stamp(r),measurement:recordedName(r.code),value});
@@ -2939,7 +2979,7 @@
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
       setActiveChartTab("meds");
-      updateDirectionUI("outbound");
+      beginCareRecord();
 
       ehrGatewayPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
@@ -2987,7 +3027,7 @@
         document.getElementById("safety-conditions").textContent = conditionSummary();
 
         setActiveChartTab("meds");
-        updateDirectionUI("outbound");
+        beginCareRecord();
 
         // Display the newly loaded patient record
         summaryView.classList.remove("hidden");
@@ -3049,18 +3089,109 @@
     }
     pharmacySelect.addEventListener("change",resetHandoffLinks);
     customPharmacyInput.addEventListener("input",resetHandoffLinks);
-    function updateDirectionUI(mode) {
+    const transitionPicker = document.getElementById("care-transition");
+    const workflows = {
+      emergency: [
+        ["Transfer to Hospital", "Review the reason for transport, allergies, dated observations and receiving team.", "Ask where you are going and which team will receive you."],
+        ["Return & Follow-Up", "Check the return destination, documented changes and the follow-up plan.", "Ask who will follow up and which instructions apply at home."]],
+      specialist: [
+        ["Referral to Specialist", "Check the referral question, specialist and relevant reports. A shared summary does not book a visit.", "Ask why you are seeing the specialist and whether the office received your referral."],
+        ["Specialist Feedback", "Check for a consultation report and who will review the recommendations. This app does not retrieve a new specialist report.", "Ask what the specialist recommended and who will tell your regular doctor."]],
+      discharge: [
+        ["Discharge Summary", "Check discharge instructions, medication changes and pending results with the care team.", "Ask for your written instructions and who to call after you leave."],
+        ["Follow-Up Review", "Review pending results and confirm who is responsible for the next visit.", "Ask when your next visit is and who will explain any pending results."]],
+      continuing: [
+        ["Transfer to Facility", "Confirm the receiving facility, support needs and available care plan.", "Ask which facility will receive you and what support is arranged."],
+        ["Progress & Follow-Up", "Check for a progress report, outstanding goals and the next responsible team.", "Ask what progress has been recorded and who will coordinate your next steps."]]
+    };
+    let selectedView = 0, stageIndex = 0;
+    const currentStage = () => workflows[transitionPicker.value][stageIndex];
+    function beginCareRecord() {
+      transitionPicker.value = "emergency";
+      selectedView = 0;
+      customPharmacyInput.value = "";
+      updateDirectionUI("outbound");
+    }
+    transitionPicker.addEventListener("change", () => updateDirectionUI("outbound"));
+    function renderReadiness(panel) {
+      const kind = transitionPicker.value;
+      const back = stageIndex === 1;
+      const discharge = kind === "discharge" || (kind === "emergency" && back);
+      const person = currentPatientResource || {};
+      const sim = window.activeMesaValleyPatient;
+      const orders = getActionablePharmacyOrders() || [];
+      const requests = orders.filter(o => o.status === "active" && !o.sourceResource?.doNotPerform);
+      const noText = requests.filter(o => !o.sig?.trim()).length;
+      const rows = [];
+      function check(label,detail,review) { rows.push({label,detail,review}); }
+      const missing = [!person.id && "ID", !extractFhirPatientName(person) && "name", !person.birthDate && "birth date"].filter(Boolean);
+      check("Patient identification",missing.length ? "Missing " + missing.join(", ") : "Name, birth date and ID present. Confirm identity.",!!missing.length);
+      const allergy = document.getElementById("safety-allergies").textContent;
+      const unknown = !allergy || /unavailable|unknown|not recorded/i.test(allergy);
+      check("Allergy information", unknown ? "Incomplete or unavailable. Verify with the care team." : "Entry available. Check reactions and status.",unknown);
+      check("Medication requests",orders.length ? orders.length + " in this handoff. Confirm current use." : "No requests in the handoff. Confirm medication history.",!orders.length);
+      check("Written directions",!requests.length ? "No active requests to check." : noText ? noText + " of " + requests.length + " lack text. Review structured instructions." : "Text present for all active requests. Verify details.",!!noText || !requests.length);
+      const vitals = isLiveFhir ? buildSandboxVitalsAndLabs(currentMode) : (currentMode === "outbound" ? sim.outboundVitals : sim.returnVitals);
+      const gaps = [], dates = [], old = [];
+      for(const [key,label] of [["bp","BP"],["hr","heart rate"],["spo2","oxygen"],["weight","weight"]]) {
+        const v = vitals[key];
+        const date = v?.date?.split(" (")[0];
+        const time = Date.parse(date);
+        if(!v || v.val==="Unavailable" || !Number.isFinite(time) || time>Date.now()) gaps.push(label);
+        else {
+          dates.push(date);
+          if(Date.now()-time > 365*86400000) old.push(label);
+        }
+      }
+      check("Measurement dates",[
+        old.length && "Over a year old: " + old.join(", "),
+        gaps.length && "Missing or check date: " + gaps.join(", "),
+        dates.length && "Review dates below before use."
+      ].filter(Boolean).join(" · "),!!(gaps.length || old.length));
+      const specialist=kind==="specialist";
+      check(specialist?"Referral question":"Handoff reason","No separate reason verified. Confirm with the referring team.",true);
+      check(specialist && !back?"Receiving specialist":"Receiving provider","Recipient and receipt unconfirmed.",true);
+      if(discharge) check("Discharge instructions","Verify the written plan and follow-up contact separately.",true);
+      if(specialist) check(back?"Consultation report":"Supporting reports",back?"Confirm recommendations reached the referring provider.":"Check which results the specialist needs.",true);
+      if(kind==="continuing") check(back?"Progress report":"Care plan","Confirm the current plan and care responsibilities.",true);
+      const box=document.createElement("details");
+      box.className="handoff-check";
+      const head=document.createElement("summary");
+      head.textContent="Handoff readiness · "+rows.filter(r=>r.review).length+" items to review";
+      box.appendChild(head);
+      const note=document.createElement("p");
+      note.textContent="Documentation check only. The one-year flag is a demo reminder. Newer results may also be outdated. This does not determine medical clearance or confirm delivery.";
+      box.appendChild(note);
+      for(const row of rows) {
+        const line=document.createElement("div");
+        line.className=row.review?"needs-review":"present";
+        const name=document.createElement("strong"), detail=document.createElement("span");
+        name.textContent=row.label;
+        detail.textContent=(row.review?"Review · ":"")+row.detail;
+        line.appendChild(name);line.appendChild(detail);box.appendChild(line);
+      }
+      panel.appendChild(box);
+    }
+    function updateDirectionUI(direction) {
+      stageIndex = direction === "outbound" ? 0 : 1;
+      const kind = transitionPicker.value;
+      [btnOutbound,btnReturn].forEach((btn,index)=>{
+        btn.textContent=workflows[kind][index][0];
+        btn.setAttribute("aria-pressed",String(index === stageIndex));
+      });
+      // Only the emergency simulation provides paired encounters.
+      // Both discharge stages review the same return record.
+      const mode = kind === "emergency" ? direction : kind === "discharge" ? "return" : "outbound";
       resetHandoffLinks();
       currentMode = mode;
-      const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
       const mvPat = window.activeMesaValleyPatient;
-
+      btnOutbound.classList.toggle("active",stageIndex===0);
+      btnReturn.classList.toggle("active",stageIndex===1);
+      transferBanner.classList.toggle("return-mode",stageIndex===1);
+      const context = isLiveFhir ? "Same sandbox record. No new encounter or medication changes verified." :
+        kind==="emergency" ? "Mesa Valley simulation." : kind==="discharge" ? "Simulated discharge record in both stages." : "Same Mesa Valley baseline in both stages. No new encounter.";
+      transferBanner.textContent = currentStage()[0]+" — "+currentStage()[1]+" "+context+" No referral or prescription sent.";
       if (mode === "outbound") {
-        btnOutbound.classList.add("active");
-        btnReturn.classList.remove("active");
-        transferBanner.classList.remove("return-mode");
-        transferBanner.textContent = "OUTBOUND TRANSFER — Review the available record from " + facilityName + ". Preparing a summary does not confirm delivery.";
-
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
           renderList("meds-list", mvPat.outboundMedsList);
@@ -3072,13 +3203,6 @@
           applyVitalsAndLabsView(buildSandboxVitalsAndLabs("outbound"));
         }
       } else {
-        btnReturn.classList.add("active");
-        btnOutbound.classList.remove("active");
-        transferBanner.classList.add("return-mode");
-        transferBanner.textContent = isLiveFhir
-          ? "DISCHARGE REVIEW — Same source record. No separate discharge encounter or medication changes verified. No prescriptions sent."
-          : "SIMULATED RETURN — Review the scripted Mesa Valley follow-up scenario. No prescriptions sent.";
-
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
           renderList("meds-list", mvPat.returnMedsList);
@@ -3112,13 +3236,13 @@
       };
       const read=id=>document.getElementById(id).textContent;
       const heading="margin:16px 0 6px;color:#073A69;font-size:1.04rem";
-      put(panel,"h3","Emergency / EMT · " + (currentMode==="return"?"Return review":"Outbound transfer"),heading);
-      put(panel,"p",live?"Sandbox record • Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
+      put(panel,"h3","Emergency / EMT · " + currentStage()[0],heading);
+      put(panel,"p",live?"Sandbox record • Readings rounded for display. Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
       const alert=put(panel,"div","","padding:14px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:6px");
       put(alert,"strong","Allergies and reactions");
       put(alert,"div",live ? allergySummary() : read("safety-allergies"),"margin-top:6px;line-height:1.5");
       put(panel,"h3",live?"Recorded measurements":"Simulated measurements",heading);
-      const grid=put(panel,"div","","display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px");
+      const grid=put(panel,"div","","display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px");
       for (const [key,label] of [["bp","Blood pressure"],["hr","Heart rate"],["spo2","Oxygen saturation"]]) {
         const card=put(grid,"div","","padding:12px;background:#eff7fa;border-radius:8px;overflow-wrap:anywhere");
         put(card,"small",label);
@@ -3128,9 +3252,9 @@
       put(panel,"h3",live?"Conditions marked active in the record":"Scenario conditions",heading);
       if (live) {
         const list=activeConditions();
-        put(panel,"p","Source order only. Active status may be historical. See Clinical Transfer for the complete retrieved list.");
+        put(panel,"p","Source order only. Active status may be historical. See Clinical Summary for the complete retrieved list.");
         const ul=put(panel,"ul","");
-        for (const c of list) put(ul,"li",recordedName(c.code) + " · Onset " + (c.onsetDateTime || c.onsetPeriod?.start || "unavailable"));
+        for (const c of list) put(ul,"li",recordedName(c.code) + " · Onset " + displayRecordedTime(c.onsetDateTime || c.onsetPeriod?.start));
         if (!list.length) put(panel,"p",conditionSummary());
       } else put(panel,"p",read("safety-conditions"));
       put(panel,"h3","Medication requests · confirm current use",heading);
@@ -3140,7 +3264,7 @@
         for(const m of meds) put(ul,"li",getMedDisplayName(m)+(m.doNotPerform?" · Do not perform":"")+" · "+(m.authoredOn || "Request date unavailable"));
         if (!meds.length) put(panel,"p","No active requests retrieved.");
       } else put(panel,"p",read("safety-meds"));
-      put(panel,"p","Select Clinical Transfer for the chart, sharing options or patient switching.");
+      put(panel,"p","Select Clinical Summary for the chart, sharing options or patient switching.");
     }
 
     function setupCareViews() {
@@ -3189,7 +3313,7 @@
       const panel = box.lastElementChild;
 
       const labels = [
-        "Clinical Transfer",
+        "Clinical Summary",
         "Emergency / EMT",
         "Patient & Family",
         "Pharmacy"
@@ -3201,6 +3325,7 @@
       );
 
       function show(i) {
+        selectedView = i;
 
         // Preserve original clinical dashboard
         cards.forEach(card => {
@@ -3229,7 +3354,7 @@
         panel.replaceChildren();
 
         // Clinical transfer uses existing interface
-        if (i === 0) return;
+        if (i === 0) { renderReadiness(panel); return; }
 
         // Safely display information
         function add(tag, text) {
@@ -3266,7 +3391,7 @@
         }
 
         if (i === 2) {
-          add("h3", "My Health Overview");
+          add("h3", "My Health Overview · " + currentStage()[0]);
           add("p",
             "Review information from your record and " +
             "prepare questions for your care team."
@@ -3274,7 +3399,7 @@
         }
 
         if (i === 3) {
-          add("h3", "Pharmacy Medication Review");
+          add("h3", "Pharmacy Medication Review · " + currentStage()[0]);
           add("p",
             "Selected pharmacy: " +
             getSelectedPharmacyName()
@@ -3360,10 +3485,8 @@
 
           add("h3", "My Next Steps");
 
-          add("p",
-            "Verified discharge instructions are not " +
-            "included in this view."
-          );
+          add("p",currentStage()[2]);
+          add("p","Confirm the plan with your care team. This view does not confirm a visit or a new prescription.");
 
           add("h3", "Questions for My Care Team");
 
@@ -3404,7 +3527,7 @@
         }
 
         add("p",
-          "Select Clinical Transfer to access sharing " +
+          "Select Clinical Summary to access sharing " +
           "options or switch patients."
         );
 
@@ -3427,8 +3550,8 @@
 
       });
 
-      // Open the original clinical view by default
-      show(0);
+      // Keep the chosen view across stages
+      show(selectedView);
 
     }
 
@@ -3541,7 +3664,7 @@
         currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
 
         setActiveChartTab("meds");
-        updateDirectionUI("outbound");
+        beginCareRecord();
 
         // Display the newly loaded patient record
         summaryView.classList.remove("hidden");
@@ -4087,7 +4210,7 @@
           type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
           subject: { reference: patientEntry.fullUrl },
           date: nowIso,
-          title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
+          title: `International Patient Summary (${currentStage()[0]})`,
           author: [{ display: "My Care Guide" }],
           section: [
             makeSection("Problems", "11450-4", problemEntries),
@@ -4135,7 +4258,7 @@
         type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
         subject: { reference: patientEntry.fullUrl },
         date: nowIso,
-        title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
+        title: `International Patient Summary (${currentStage()[0]})`,
         author: [{ display: "My Care Guide" }],
         section: [
           makeSection("Problems", "11450-4", problemEntries),
@@ -4327,7 +4450,7 @@
       statusEl.textContent = "Encrypting clinical summary and pharmacy handoff documents...";
 
       try {
-        const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
+        const directionLabel = currentStage()[0];
         const targetPharmacy = getSelectedPharmacyName();
         const pharmacyShortName = targetPharmacy.split("—")[0].trim();
         const actionableOrders = getActionablePharmacyOrders();
@@ -4420,6 +4543,7 @@
         
       } catch (err) {
         
+         if(version !== shareVersion) return;
          // Mark sharing as failed if generation
         // encountered an error after IPS upload
         const uploadStep = document.getElementById("step-upload");

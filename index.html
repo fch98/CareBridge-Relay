@@ -2813,25 +2813,66 @@
     }
 
     function updatePharmacyPreviewList() {
-      const previewUl = document.getElementById("rx-transfer-preview");
-      if (!previewUl) return;
-      const orders = getActionablePharmacyOrders();
-      previewUl.innerHTML = "";
+      const list = document.getElementById("rx-transfer-preview");
+      if (!list) return;
+
+      const orders = getActionablePharmacyOrders() || [];
+      list.replaceChildren();
+
       if (!orders.length) {
-        const li = document.createElement("li");
-        li.textContent = "No active outpatient prescriptions queued.";
-        previewUl.appendChild(li);
+        const item = document.createElement("li");
+
+        item.textContent =
+          "No medication requests included in this handoff.";
+
+        list.appendChild(item);
         return;
       }
-      orders.forEach(o => {
-        const li = document.createElement("li");
-        if (o.status === "stopped") {
-          li.innerHTML = `<strong>STOP ORDER:</strong> ${o.med} — ${o.sig}`;
-        } else {
-          li.innerHTML = `<strong>FILL (${o.qty} ${o.unit}, ${o.refills} refills):</strong> ${o.med} — ${o.sig}`;
+
+      for (const o of orders) {
+        const item = document.createElement("li");
+
+        // Preserve documented medication information
+        const details = [
+          o.med || "Medication name unavailable"
+        ];
+
+        // Preserve negative medication requests
+        if (o.sourceResource?.doNotPerform) {
+          details.unshift("Do not perform");
         }
-        previewUl.appendChild(li);
-      });
+
+        // Display the original medication request status
+        details.push(
+          "Request status: " + (o.status || "unknown")
+        );
+
+        // Include quantity only when documented
+        if (o.qty != null) {
+          details.push(
+            ("Quantity: " + o.qty + " " +
+            (o.unit || "")).trim()
+          );
+        }
+
+        // Preserve documented refills, including zero
+        if (o.refills != null) {
+          details.push("Refills: " + o.refills);
+        }
+
+        // Distinguish missing and structured directions
+        details.push(
+          o.sig?.trim() ||
+          (o.sourceResource?.dosageInstruction?.length
+            ? "See structured dosage details in the record"
+            : "Directions unavailable in this record")
+        );
+
+        // Safely display medication information
+        item.textContent = details.join(" — ");
+
+        list.appendChild(item);
+      }
     }
 
     // ==========================================
@@ -3200,7 +3241,8 @@
         btnReturn.classList.add("active");
         btnOutbound.classList.remove("active");
         transferBanner.classList.add("return-mode");
-        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider &amp; Local Pharmacy):</strong> Synchronizing inpatient/ED discharge International Patient Summary (IPS) updates, post-care vitals &amp; tests, discontinued medication stop orders, and reconciled prescriptions back to ${facilityName} and the patient's local pharmacy.`;
+        transferBanner.textContent =
+          `DISCHARGE / RETURN HANDOFF — Preparing a clinical summary for ${facilityName} and a separate medication handoff for pharmacy review. Sharing supports care coordination and medication verification. Prescription transmission is not performed by this application.`;
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;

@@ -3104,8 +3104,8 @@
       activeFacilityLabel.textContent = `Connected: ${facilityLabel}`;
 
       ehrGatewayPortal.classList.add("hidden");
-      summaryView.classList.remove("hidden");
-      startHipaaSessionTimer();
+      summaryView.classList.add("hidden");
+      document.getElementById("care-views")?.remove();
 
       try {
         currentPatientResource = patientResource;
@@ -3180,10 +3180,24 @@
 
         setActiveChartTab("meds");
         updateDirectionUI("outbound");
-      } catch (err) {
+
+        // Display the newly loaded patient record
+        summaryView.classList.remove("hidden");
+        startHipaaSessionTimer();
+
+        } catch (err) {
         console.error("FHIR fetch error:", err);
-        document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
-      }
+
+        // Keep incomplete patient records hidden
+        summaryView.classList.add("hidden");
+        document.getElementById("care-views")?.remove();
+
+        // Display an error and allow another selection
+        ehrGatewayPortal.classList.remove("hidden");
+        errorBox.style.display = "block";
+        errorBox.textContent =
+        "Unable to load the patient record. Please select the patient again.";
+        }
     }
 
     function applyVitalsAndLabsView(data) {
@@ -3258,7 +3272,366 @@
 
       refreshImmunizationsAndProblemsView();
       updateChartTabCounts();
-      updatePharmacyPreviewList();
+           updatePharmacyPreviewList();
+      setupCareViews();
+    }
+
+    // ==========================================
+    // MY CARE GUIDE | FOUR USER VIEWS
+    // Powered by ChartStride
+    // ==========================================
+
+    function setupCareViews() {
+
+      const byId = id => document.getElementById(id);
+
+      const patient =
+        byId("patient-identity").closest(".card");
+
+      const root = byId("summary-view");
+
+      // Remove previous navigation when changing records
+      byId("care-views")?.remove();
+
+      // Create the navigation container
+      const box = document.createElement("div");
+
+      box.id = "care-views";
+      box.className = "card";
+      box.style.borderTop = "4px solid #0F766E";
+
+      patient.after(box);
+
+      box.innerHTML = `
+        <h2 style="color:#073A69;">
+          Choose Your View
+        </h2>
+
+        <p style="color:#52606D; font-size:0.9rem;">
+          Select the information you would like to review.
+          Educational simulation using synthetic records.
+        </p>
+
+        <div class="btn-row"
+             role="group"
+             aria-label="Care views"
+             style="display:flex; gap:10px; flex-wrap:wrap;">
+        </div>
+
+        <div aria-live="polite"
+             style="margin-top:18px;">
+        </div>
+      `;
+
+      const bar = box.querySelector(".btn-row");
+      const panel = box.lastElementChild;
+
+      const labels = [
+        "Clinical Transfer",
+        "Emergency / EMT",
+        "Patient & Family",
+        "Pharmacy"
+      ];
+
+      // Identify the existing clinical dashboard
+      const cards = root.querySelectorAll(
+        ":scope > .safety-card, :scope > .safety-card ~ .card"
+      );
+
+      function show(i) {
+
+        // Preserve original clinical dashboard
+        cards.forEach(card => {
+          card.classList.toggle("hidden", i !== 0);
+        });
+
+        byId("transfer-banner")
+          .classList.toggle("hidden", i !== 0);
+
+        // Highlight the selected view
+        [...bar.children].forEach((button, index) => {
+
+          button.className =
+            index === i ? "btn-primary" : "btn-secondary";
+
+          button.setAttribute(
+            "aria-pressed",
+            String(index === i)
+          );
+
+          button.style.flex = "1 1 160px";
+          button.style.minHeight = "48px";
+
+        });
+
+        panel.replaceChildren();
+
+        // Clinical transfer uses existing interface
+        if (i === 0) return;
+
+        // Safely display information
+        function add(tag, text) {
+
+          const element = document.createElement(tag);
+          element.textContent = text;
+
+          if (tag === "h3") {
+            element.style.color = "#073A69";
+            element.style.marginTop = "18px";
+          }
+
+          if (tag === "p") {
+            element.style.lineHeight = "1.6";
+          }
+
+          panel.appendChild(element);
+        }
+
+        const live = isLiveFhir;
+
+        const names = concept =>
+          concept?.text ||
+          concept?.coding?.find(c => c.display)?.display ||
+          "Details unavailable";
+
+        // ==========================================
+        // VIEW HEADINGS
+        // ==========================================
+
+        if (i === 1) {
+          add("h3", "Emergency Clinical Snapshot");
+          add("p",
+            "Training demonstration. Confirm critical " +
+            "information with the clinical care team."
+          );
+        }
+
+        if (i === 2) {
+          add("h3", "My Health Overview");
+          add("p",
+            "Review information from your record and " +
+            "prepare questions for your care team."
+          );
+        }
+
+        if (i === 3) {
+          add("h3", "Pharmacy Medication Review");
+          add("p",
+            "Selected pharmacy: " +
+            getSelectedPharmacyName()
+          );
+        }
+
+        // ==========================================
+        // ALLERGIES AND DOCUMENTED REACTIONS
+        // ==========================================
+
+        add("h3", i === 2
+          ? "My Allergies"
+          : "Allergies and Adverse Reactions"
+        );
+
+        if (live) {
+
+          if (!currentLiveAllergies.length) {
+            add("p",
+              "Allergy information unavailable. " +
+              "Confirm with the care team."
+            );
+          }
+
+          currentLiveAllergies.forEach(allergy => {
+
+            const reactions =
+              (allergy.reaction || []).flatMap(reaction =>
+                (reaction.manifestation || []).map(names)
+              );
+
+            add("p",
+              names(allergy.code) + " — " +
+              (reactions.join(", ") ||
+               "Reaction details unavailable")
+            );
+
+          });
+
+        } else {
+
+          add("p", byId("safety-allergies").textContent);
+
+        }
+
+        // ==========================================
+        // DOCUMENTED HEALTH CONDITIONS
+        // ==========================================
+
+        if (i !== 3) {
+
+          add("h3", i === 2
+            ? "My Health Conditions"
+            : "Documented Clinical Conditions"
+          );
+
+          if (!live) {
+
+            add("p",
+              byId("safety-conditions").textContent
+            );
+
+          } else if (!currentLiveConditions.length) {
+
+            add("p", "No condition records retrieved.");
+
+          } else {
+
+            currentLiveConditions.forEach(condition => {
+
+              const status =
+                condition.clinicalStatus?.coding?.[0]?.code ||
+                "Status unavailable";
+
+              add("p",
+                names(condition.code) + " — " + status
+              );
+
+            });
+
+          }
+        }
+
+        // ==========================================
+        // EMERGENCY VIEW | SIMULATED VITALS
+        // ==========================================
+
+        if (i === 1 && !live) {
+
+          add("h3", "Recorded Measurements — Simulation");
+
+          const measurements = [
+            ["bp", "Blood pressure"],
+            ["hr", "Heart rate"],
+            ["spo2", "Oxygen saturation"]
+          ];
+
+          measurements.forEach(([id, label]) => {
+
+            add("p",
+              label + ": " +
+              byId("vital-" + id).textContent +
+              " — " +
+              byId("vital-" + id + "-date").textContent
+            );
+
+          });
+
+        }
+
+        if (i === 1 && live) {
+          add("p",
+            "Vital signs are pending source-data " +
+            "verification in this demonstration."
+          );
+        }
+
+        // ==========================================
+        // MEDICATION INFORMATION
+        // ==========================================
+
+        add("h3", i === 2
+          ? "My Medication Requests"
+          : "Medication Requests in This Handoff"
+        );
+
+        add("p",
+          "These medication requests may be incomplete. " +
+          "Confirm current use with the care team."
+        );
+
+        for (const row of
+          byId("rx-transfer-preview").children) {
+
+          add("p", row.textContent);
+
+        }
+
+        // ==========================================
+        // PATIENT AND FAMILY VIEW
+        // ==========================================
+
+        if (i === 2) {
+
+          add("h3", "My Next Steps");
+
+          add("p",
+            "Verified discharge instructions are not " +
+            "included in this view."
+          );
+
+          add("h3", "Questions for My Care Team");
+
+          add("p", "• Which medications have changed?");
+
+          add("p", "• When is my next appointment?");
+
+          add("p",
+            "• What instructions should I follow at home?"
+          );
+
+          add("p",
+            "• Who should I contact if my pharmacy " +
+            "has not received my prescription?"
+          );
+
+        }
+
+        // ==========================================
+        // PHARMACY VIEW
+        // ==========================================
+
+        if (i === 3) {
+
+          add("h3", "Prescription Verification");
+
+          add("p",
+            "Review the documented medication information " +
+            "and contact the prescribing provider if a " +
+            "prescription has not been received."
+          );
+
+          add("p",
+            "This application does not transmit " +
+            "prescriptions or authorize dispensing."
+          );
+
+        }
+
+        add("p",
+          "Select Clinical Transfer to access sharing " +
+          "options or switch patients."
+        );
+
+      }
+
+      // ==========================================
+      // CREATE NAVIGATION BUTTONS
+      // ==========================================
+
+      labels.forEach((label, index) => {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = label;
+
+        button.onclick = () => show(index);
+
+        bar.appendChild(button);
+
+      });
+
+      // Open the original clinical view by default
+      show(0);
+
     }
 
     function renderList(elementId, items) {
@@ -3341,8 +3714,8 @@
 
       launchView.classList.add("hidden");
       ehrGatewayPortal.classList.add("hidden");
-      summaryView.classList.remove("hidden");
-      startHipaaSessionTimer();
+      summaryView.classList.add("hidden");
+      document.getElementById("care-views")?.remove();
 
       try {
         const patient = await client.patient.read();
@@ -3375,17 +3748,34 @@
 
         setActiveChartTab("meds");
         updateDirectionUI("outbound");
-        
-        // Patient records successfully retrieved
+
+        // Display the newly loaded patient record
+        summaryView.classList.remove("hidden");
+
+        // Restart the inactivity timer
+        startHipaaSessionTimer();
+
+        // Patient retrieval completed
         updateHL7Step("retrieve", "complete");
-      } catch (err) {
-        
-        // Patient retrieval unsuccessful
+
+        } catch (err) {
+
+        // Mark retrieval as unsuccessful
         updateHL7Step("retrieve", "failed");
-        
+
         console.error("FHIR fetch error:", err);
-        document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
-      }
+
+        // Prevent incomplete records from displaying
+        summaryView.classList.add("hidden");
+        document.getElementById("care-views")?.remove();
+
+        // Return to the launch screen
+        launchView.classList.remove("hidden");
+
+        errorBox.style.display = "block";
+        errorBox.textContent =
+        "Unable to retrieve the patient record. Please reconnect to your health system and try again.";
+        }
     }
 
     // ==========================================

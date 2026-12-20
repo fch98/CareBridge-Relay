@@ -833,6 +833,21 @@
     .handoff-check .needs-review strong{color:#834509}
     .handoff-check .present strong{color:#0f766e}
     @media(max-width:740px){.care-selectors,.handoff-check>div{grid-template-columns:minmax(0,1fr)}.handoff-check>div{gap:2px}}
+
+    .record-detail {margin:18px 0;overflow-wrap:anywhere}
+    .record-nav {display:flex;flex-wrap:wrap;gap:4px;padding:5px;background:#eaf1f6;border-radius:10px}
+    .record-nav button {flex:1 1 140px;min-height:44px;color:#073a69;font:inherit;font-size:.9rem;font-weight:600;border:1px solid transparent;border-radius:7px;background:transparent;padding:8px;cursor:pointer}
+    .record-nav button:hover{background:#fff}
+    .record-nav button[aria-pressed=true]{background:#0f766e;color:white}
+    .record-nav button:focus-visible{outline:3px solid #b75f04;outline-offset:1px}
+    .record-body{padding:0 15px 10px;border:1px solid #dee7ed;border-top:none;line-height:1.5;border-radius:0 0 9px 9px}
+    .record-body h4{color:#073a69;margin:0;padding-top:15px}
+    .record-row{padding:12px 0;border-top:1px solid #e2ebef}
+    .record-row small,.record-foot{display:block;color:#495e6d;font-size:.87rem;margin-top:4px}
+    .record-row .term-note{background:#eef9f7;color:#134e4a;padding:9px 12px;margin:8px 0 0;border-left:3px solid #0f766e}
+    .record-body summary,.transport-fold summary{cursor:pointer;color:#074979;font-weight:600;padding:12px 0}
+    .transport-fold,.record-body details{border-top:1px solid #dee7ed}
+    @media(max-width:420px){.record-nav button{flex-basis:42%;font-size:.82rem}}
   </style>
 </head>
 <body>
@@ -2046,14 +2061,140 @@
           a.verificationStatus && recordStatus(a.verificationStatus)].filter(Boolean).join(" — ");
       }).join("; ") || "Allergy information unavailable. Confirm with the care team.";
     }
+    // Presentation categories only. Do not alter the source chart or exported resources.
+    function contextEntry(c) {
+      const names=[c.code?.text,...(c.code?.coding||[]).map(x=>x.display)];
+      const social=/^(?:(?:part|full)[ -]time employ(?:ment|ee|ed)|employed (?:part|full)[ -]time|unemployed|not in labor force|employment status|housing unsatisfactory|unsatisfactory housing|housing (?:instability|insecurity)|homeless(?:ness)?|limited social contact|social isolation|has a criminal record|criminal record|received higher education|risk activity involvement|medication review due|food insecurity|financial hardship|transportation insecurity)(?:\s*\([^)]*\))?$/i;
+      return names.some(n=>social.test(n?.trim()||"")) ||
+        (c.code?.coding||[]).some(x=>x.system?.includes("icd-10") && /^Z(?:55|56|59|60|65)(?:\.|$)/i.test(x.code));
+    }
+    const detailState={};
+    const planTitles={emergency:"Emergency / EMT",specialist:"Referral Details",discharge:"Discharge Plan",continuing:"Continuing Care Plan"};
+    function node(parent,tag,text,cls="") {
+      const el=document.createElement(tag);
+      el.className=cls;el.textContent=text;parent.appendChild(el);return el;
+    }
+    function termHelp(text) {
+      // General vocabulary only. Preserve the full original wording and status.
+      const terms=[
+        [/\bheart failure\b/i,"Heart failure means the heart cannot pump enough blood to meet the body’s needs."],
+        [/\bdyspnea\b/i,"Dyspnea means shortness of breath."],
+        [/\bedema\b/i,"Edema means swelling from fluid buildup."],
+        [/\bhypertension\b/i,"Hypertension means high blood pressure."],
+        [/\btype 2 diabetes\b/i,"Type 2 diabetes affects how the body uses insulin and can raise blood sugar."],
+        [/\bmyocardial infarction\b/i,"Myocardial infarction means a heart attack."],
+        [/\bCOPD\b|chronic obstructive pulmonary disease/i,"COPD is a lung disease that makes breathing harder."],
+        [/\bchronic kidney disease\b/i,"Chronic kidney disease means lasting damage to the kidneys."],
+        [/\bhyperglycemia\b/i,"Hyperglycemia means high blood sugar."],
+        [/\bischemic heart disease\b/i,"Ischemic heart disease involves reduced blood flow to the heart muscle."]
+      ];
+      return terms.filter(([re])=>re.test(text)).map(([,hint])=>hint).join(" ");
+    }
+    function chartDetails(panel,patient) {
+      const live=isLiveFhir, mv=window.activeMesaValleyPatient, outbound=currentMode==="outbound";
+      const all=live?currentLiveConditions.filter(c=>!["entered-in-error","refuted"].includes(recordStatus(c.verificationStatus))):[];
+      const active=live?activeConditions():[];
+      const conditionRow=c=>({title:recordedName(c.code),note:[recordStatus(c.clinicalStatus),c.verificationStatus && recordStatus(c.verificationStatus),
+        c.onsetDateTime && "Onset "+displayRecordedTime(c.onsetDateTime)].filter(Boolean).join(" · ")});
+      const problems=live?active.map(conditionRow):mv.conditionsHighlight.split("; ").map(title=>({title,note:"Simulation · scenario history"}));
+      const history=all.filter(c=>!contextEntry(c)&&!active.includes(c)).map(conditionRow);
+      const other=all.filter(contextEntry).map(conditionRow);
+      const meds=live?currentLiveMeds.filter(m=>m.status==="active").map(m=>{
+        const directions=(m.dosageInstruction||[]).map(d=>d.text).filter(Boolean).join(" • ");
+        return {title:getMedDisplayName(m),note:[m.doNotPerform?"Record marked doNotPerform · not a request to take this medication":"Active request",displayRecordedTime(m.authoredOn),
+          m.doNotPerform?"Confirm with the care team.":directions||"No written directions shown. Ask your care team."].join(" · ")};
+      }):(outbound?mv.outboundMedsList:mv.returnMedsList).map(title=>({title,note:"Simulation · "+(outbound?"baseline":"return")+" medication list"}));
+      if (!live && !outbound) {
+        for(const order of mv.returnPharmacyOrders || []) {
+          if(order.status==="stopped")meds.push({title:order.med,note:"Simulation · stopped request. Confirm changes with the care team."});
+        }
+      }
+      const vaccines=live?currentLiveImmunizations.filter(v=>v.status!=="entered-in-error").map(v=>({
+        title:recordedName(v.vaccineCode),note:[v.status||"Status unavailable",v.occurrenceString||displayRecordedTime(v.occurrenceDateTime)].join(" · ")
+      })):(outbound?mv.outboundImmunizations:mv.returnImmunizations).map(v=>({title:v.vaccine,note:v.date+" · Simulation"}));
+      const allergy=live?allergySummary():mv.allergies;
+      const tabs=[
+        ["conditions",patient?"My Conditions":"Conditions",problems],
+        ["meds",patient?"My Medications":"Medications",meds],
+        ["vaccines","Immunizations",vaccines],
+        ["allergies","Allergies",[]]
+      ];
+      const section=node(panel,"section","","record-detail");
+      const bar=node(section,"div","","record-nav");
+      bar.setAttribute("role","group");bar.setAttribute("aria-label",patient?"My record":"Transport record");
+      const body=node(section,"div","","record-body");
+      body.setAttribute("aria-live","polite");
+      const scope=patient?"patient":"transport";
+      function rows(host,list,explain=false) {
+        for (const r of list) {
+          const line=node(host,"div","","record-row");
+          node(line,"strong",r.title);
+          node(line,"small",r.note);
+          const hint=explain && termHelp(r.title);
+          if(hint) node(line,"p",hint,"term-note");
+        }
+      }
+      function draw(key) {
+        detailState[scope]=key;
+        const [,label,list]=tabs.find(t=>t[0]===key);
+        [...bar.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===key)));
+        body.replaceChildren();
+        node(body,"h4",label);
+        if(key==="allergies"){
+          node(body,"p",allergy);
+          node(body,"p","Confirm this list and any reactions with the care team.");
+          return;
+        }
+        if(key==="conditions") {
+          node(body,"p",live?"Marked active in the record. Dates may be historical. Confirm what applies today.":"Scripted history for this case. It may include earlier symptoms.");
+          if(!list.length)node(body,"p","No active medical entries shown. Review the full chart.");
+          rows(body,list,patient);
+          if(patient){
+            for(const [heading,group] of [["Other and past medical entries",history],["Social history and care notes",other]]) {
+              if(!group.length)continue;
+              const fold=node(body,"details","");
+              node(fold,"summary",heading+" ("+group.length+")");
+              rows(fold,group,group===history);
+            }
+            node(body,"p","Word explanations are general. Ask your care team about unfamiliar terms or incorrect records.","record-foot");
+          } else node(body,"p","See Clinical Summary for the full problem list, including social and care notes.","record-foot");
+        } else {
+          if(key==="meds")node(body,"p","Confirm current use with the care team. This list alone does not tell you which medicines to start, stop or change.");
+          if(!list.length)node(body,"p",key==="meds"?"No active requests retrieved.":"No immunization entries retrieved.");
+          rows(body,list);
+        }
+      }
+      for (const [key,label,list] of tabs) {
+        const btn=node(bar,"button",label+(key==="allergies"?"":" ("+list.length+")"));
+        btn.type="button";btn.onclick=()=>draw(key);
+      }
+      draw(detailState[scope]||"conditions");
+    }
+    function renderPlan(panel,kind) {
+      const back=stageIndex===1;
+      const prompts={
+        specialist:back?["Was a consultation report received?","What did the specialist recommend?","Who will contact the patient?"]:["What question should the specialist answer?","Which specialist will receive the referral?","Which reports are needed?"],
+        discharge:back?["Who will review pending results?","Has follow-up been arranged?","Could the patient obtain the prescribed medicines?"]:["Where will the patient go after discharge?","Which medication changes were documented?","Who provided written home instructions?"],
+        continuing:back?["Which goals have been reviewed?","What support is still needed?","Who is coordinating the next visit?"]:["Which facility and team will receive the patient?","What mobility or communication support is documented?","Which care plan and equipment will travel with the patient?"]
+      };
+      node(panel,"h3",planTitles[kind]+" · "+currentStage()[0]);
+      node(panel,"p",currentStage()[1]);
+      node(panel,"p","Review prompts only. This screen does not retrieve a new report, confirm receipt or place an order.");
+      const ul=node(panel,"ul","");
+      for(const q of prompts[kind])node(ul,"li",q);
+      const fold=node(panel,"details","","transport-fold");
+      node(fold,"summary","Transport summary · if medical transport is involved");
+      renderEmergency(fold,isLiveFhir);
+    }
+
     function activeConditions() {
-      return currentLiveConditions.filter(c => ["active","recurrence","relapse"].includes(recordStatus(c.clinicalStatus))
+      return currentLiveConditions.filter(c => !contextEntry(c) && ["active","recurrence","relapse"].includes(recordStatus(c.clinicalStatus))
         && !["entered-in-error","refuted"].includes(recordStatus(c.verificationStatus)));
     }
     function conditionSummary() {
       const list = activeConditions().map(c => recordedName(c.code));
       return list.length ? list.slice(0,4).join("; ") + (list.length > 4 ? " (+" + (list.length-4) + " more in Problems)" : "")
-        : "No conditions marked active in the retrieved records.";
+        : "No active medical entries shown. Review the full problem list.";
     }
     // Display only. The FHIR export uses the original observation resources.
     function displayRecordedTime(raw) {
@@ -3109,10 +3250,14 @@
     function beginCareRecord() {
       transitionPicker.value = "emergency";
       selectedView = 0;
+      detailState.patient = detailState.transport = "conditions";
       customPharmacyInput.value = "";
       updateDirectionUI("outbound");
     }
-    transitionPicker.addEventListener("change", () => updateDirectionUI("outbound"));
+    transitionPicker.addEventListener("change", () => {
+      if (selectedView === 1) selectedView = 0;
+      updateDirectionUI("outbound");
+    });
     function renderReadiness(panel) {
       const kind = transitionPicker.value;
       const back = stageIndex === 1;
@@ -3236,7 +3381,7 @@
       };
       const read=id=>document.getElementById(id).textContent;
       const heading="margin:16px 0 6px;color:#073A69;font-size:1.04rem";
-      put(panel,"h3","Emergency / EMT · " + currentStage()[0],heading);
+      put(panel,"h3",transitionPicker.value==="emergency"?"Emergency / EMT · " + currentStage()[0]:"Transport information",heading);
       put(panel,"p",live?"Sandbox record • Readings rounded for display. Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
       const alert=put(panel,"div","","padding:14px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:6px");
       put(alert,"strong","Allergies and reactions");
@@ -3249,21 +3394,7 @@
         put(card,"strong",read("vital-"+key),"display:block;margin:6px 0;color:#073A69;font-size:1.1rem");
         put(card,"small",read("vital-"+key+"-date"));
       }
-      put(panel,"h3",live?"Conditions marked active in the record":"Scenario conditions",heading);
-      if (live) {
-        const list=activeConditions();
-        put(panel,"p","Source order only. Active status may be historical. See Clinical Summary for the complete retrieved list.");
-        const ul=put(panel,"ul","");
-        for (const c of list) put(ul,"li",recordedName(c.code) + " · Onset " + displayRecordedTime(c.onsetDateTime || c.onsetPeriod?.start));
-        if (!list.length) put(panel,"p",conditionSummary());
-      } else put(panel,"p",read("safety-conditions"));
-      put(panel,"h3","Medication requests · confirm current use",heading);
-      const ul=put(panel,"ul","");
-      if (live) {
-        const meds=currentLiveMeds.filter(m=>m.status==="active");
-        for(const m of meds) put(ul,"li",getMedDisplayName(m)+(m.doNotPerform?" · Do not perform":"")+" · "+(m.authoredOn || "Request date unavailable"));
-        if (!meds.length) put(panel,"p","No active requests retrieved.");
-      } else put(panel,"p",read("safety-meds"));
+      chartDetails(panel,false);
       put(panel,"p","Select Clinical Summary for the chart, sharing options or patient switching.");
     }
 
@@ -3314,7 +3445,7 @@
 
       const labels = [
         "Clinical Summary",
-        "Emergency / EMT",
+        planTitles[transitionPicker.value],
         "Patient & Family",
         "Pharmacy"
       ];
@@ -3324,6 +3455,9 @@
         ":scope > .safety-card, :scope > .safety-card ~ .card"
       );
 
+      const kind = transitionPicker.value;
+      const pharmacyRelevant = kind==="emergency" || kind==="discharge" || (getActionablePharmacyOrders()||[]).length>0;
+      if (!pharmacyRelevant && selectedView===3) selectedView=0;
       function show(i) {
         selectedView = i;
 
@@ -3376,28 +3510,27 @@
 
         const live = isLiveFhir;
 
-        const names = concept =>
-          concept?.text ||
-          concept?.coding?.find(c => c.display)?.display ||
-          "Details unavailable";
-
-        // ==========================================
-        // VIEW HEADINGS
-        // ==========================================
-
         if (i === 1) {
-          renderEmergency(panel,live);
+          if(kind==="emergency") renderEmergency(panel,live);
+          else renderPlan(panel,kind);
           return;
         }
-
         if (i === 2) {
           add("h3", "My Health Overview · " + currentStage()[0]);
-          add("p",
-            "Review information from your record and " +
-            "prepare questions for your care team."
-          );
+          add("p",live?"Sandbox record · Check dates with your care team.":"Mesa Valley simulation · Training record.");
+          const alert=node(panel,"div","","term-note");
+          alert.style.cssText="background:#fff4ed;border-left:4px solid #ab4227;padding:12px;border-radius:7px;color:#762816";
+          node(alert,"strong","My allergies and reactions");
+          node(alert,"div",live?allergySummary():byId("safety-allergies").textContent);
+          chartDetails(panel,true);
+          add("h3","My Next Steps");
+          add("p",currentStage()[2]);
+          add("p","Confirm your plan with the care team. This page does not confirm an appointment or a new prescription.");
+          add("h3","Questions for My Care Team");
+          const questions=node(panel,"ul","");
+          for(const q of ["Have any of my medicines changed?","Who should I contact if my pharmacy has not received my prescription?","Who will follow up with me, and when?"])node(questions,"li",q);
+          return;
         }
-
         if (i === 3) {
           add("h3", "Pharmacy Medication Review · " + currentStage()[0]);
           add("p",
@@ -3410,60 +3543,15 @@
         // ALLERGIES AND DOCUMENTED REACTIONS
         // ==========================================
 
-        add("h3", i === 2
-          ? "My Allergies"
-          : "Allergies and Adverse Reactions"
-        );
+        add("h3","Allergies and Adverse Reactions");
 
         add("p", live ? allergySummary() : byId("safety-allergies").textContent);
-
-        // ==========================================
-        // DOCUMENTED HEALTH CONDITIONS
-        // ==========================================
-
-        if (i !== 3) {
-
-          add("h3", i === 2
-            ? "My Health Conditions"
-            : "Documented Clinical Conditions"
-          );
-
-          if (!live) {
-
-            add("p",
-              byId("safety-conditions").textContent
-            );
-
-          } else if (!currentLiveConditions.length) {
-
-            add("p", "No condition records retrieved.");
-
-          } else {
-
-            currentLiveConditions.forEach(condition => {
-
-              const status =
-                condition.clinicalStatus?.coding?.[0]?.code ||
-                "Status unavailable";
-
-              add("p",
-                names(condition.code) + " — " + status
-              );
-
-            });
-
-          }
-        }
-
 
         // ==========================================
         // MEDICATION INFORMATION
         // ==========================================
 
-        add("h3", i === 2
-          ? "My Medication Requests"
-          : "Medication Requests in This Handoff"
-        );
+        add("h3","Medication Requests in This Handoff");
 
         add("p",
           "These medication requests may be incomplete. " +
@@ -3474,34 +3562,6 @@
           byId("rx-transfer-preview").children) {
 
           add("p", row.textContent);
-
-        }
-
-        // ==========================================
-        // PATIENT AND FAMILY VIEW
-        // ==========================================
-
-        if (i === 2) {
-
-          add("h3", "My Next Steps");
-
-          add("p",currentStage()[2]);
-          add("p","Confirm the plan with your care team. This view does not confirm a visit or a new prescription.");
-
-          add("h3", "Questions for My Care Team");
-
-          add("p", "• Which medications have changed?");
-
-          add("p", "• When is my next appointment?");
-
-          add("p",
-            "• What instructions should I follow at home?"
-          );
-
-          add("p",
-            "• Who should I contact if my pharmacy " +
-            "has not received my prescription?"
-          );
 
         }
 
@@ -3538,6 +3598,7 @@
       // ==========================================
 
       labels.forEach((label, index) => {
+        if(index===3 && !pharmacyRelevant)return;
 
         const button = document.createElement("button");
 

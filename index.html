@@ -1365,7 +1365,7 @@
         <h2>Selected Patient</h2>
         <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient record...</div>
         <div id="patient-preferred-pharmacy-badge" class="badge-context" style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; margin-top: 8px;">
-          Patient's Preferred Local Pharmacy: Loading...
+          Demo default pharmacy: Loading...
         </div>
       </div>
 
@@ -1375,15 +1375,15 @@
         <div class="safety-label">Allergies &amp; Adverse Reactions</div>
         <p id="safety-allergies" class="safety-value">Checking AllergyIntolerance records...</p>
 
-        <div class="safety-label">High-Alert &amp; Reconciled Medications</div>
+        <div class="safety-label">Medication requests for review</div>
         <p id="safety-meds" class="safety-value">Checking MedicationRequest records...</p>
 
-        <div class="safety-label">Priority Clinical Conditions</div>
+        <div class="safety-label">Recorded conditions · summary</div>
         <p id="safety-conditions" class="safety-value">Checking active Condition records...</p>
       </div>
 
       <div class="card">
-        <h2>Triage Vitals &amp; Results</h2>
+        <h2>Recorded Vitals &amp; Results</h2>
         <p class="desc" id="vitals-phase-note">
           Showing encounter vitals and chronological diagnostic results for the active handoff stage.
         </p>
@@ -1437,7 +1437,7 @@
       <div class="card">
         <h2>Care Transition Chart Details</h2>
         <p class="desc">
-          Switch between reconciled medications, active problems, and immunization records for the selected handoff stage.
+          Switch between medication requests, recorded conditions, and immunization records for the selected handoff stage.
         </p>
 
         <div class="chart-tabs" role="tablist" aria-label="Clinical Chart Sections">
@@ -1507,7 +1507,7 @@
         <div class="pharmacy-routing-box">
           <h3>Pharmacy Selection for Medication Handoff</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
-            Automatically matched to the patient's pharmacy on file, or choose another neighborhood pharmacy below to embed dispensing instructions, prescriber details, and discontinue orders into QR #2.
+            Choose a simulated pharmacy for medication review. This does not send a prescription.
           </p>
           <div class="pharmacy-grid">
             <div>
@@ -1547,7 +1547,7 @@
             <div class="shl-body">
               <div id="qrcode-summary" class="qr-frame"></div>
               <div class="shl-info">
-                <p>Complete clinical handoff bundle: demographics, active problems, allergies, vitals/labs &amp; full reconciled medication list.</p>
+                <p>Available clinical record for review. Confirm current medications and missing information with the care team.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
                   <a id="link-open-ips" href="#" target="_blank" rel="noopener noreferrer">Open IPS in SMART Health Link Viewer ↗</a>
@@ -1799,11 +1799,12 @@
 
       sortedRows.forEach(row => {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="col-date">${row.date || "—"}</td>
-          <td class="col-value">${row.value || "—"}</td>
-          <td>${row.measurement}</td>
-        `;
+        for (const [name, value] of [["col-date",row.date],["col-value",row.value],["",row.measurement]]) {
+          const cell = document.createElement("td");
+          cell.className = name;
+          cell.textContent = value ?? "—";
+          tr.appendChild(cell);
+        }
         tbody.appendChild(tr);
       });
     }
@@ -1988,7 +1989,7 @@
         const opt = document.createElement("option");
         opt.value = pharm;
         const shortLabel = pharm.split("(NCPDP")[0].trim();
-        opt.textContent = i === 0 ? `${shortLabel} (Patient's Preferred Pharmacy)` : shortLabel;
+        opt.textContent = i === 0 ? `${shortLabel} (Demo default)` : shortLabel;
         pharmacySelect.appendChild(opt);
       });
 
@@ -2001,217 +2002,71 @@
 
       const badge = document.getElementById("patient-preferred-pharmacy-badge");
       if (badge) {
-        badge.textContent = `Patient's Preferred Local Pharmacy: ${patientOwnPharmacy.split("—")[0].trim()}`;
+        badge.textContent = `Demo default pharmacy: ${patientOwnPharmacy.split("—")[0].trim()}`;
       }
     }
 
     // ==========================================
     // CONDITION-AWARE DYNAMIC VITALS & CHRONOLOGICAL LABS FOR LIVE SANDBOX PATIENTS
     // ==========================================
-    function inferConditionProfileFromSandbox() {
-      const condText = currentLiveConditions
-        .map(r => (r.code?.text || r.code?.coding?.[0]?.display || "").toLowerCase())
-        .join(" | ");
-
-      if (condText.includes("asthma") || condText.includes("copd") || condText.includes("respiratory") || condText.includes("bronch") || condText.includes("pneumonia")) {
-        return {
-          type: "respiratory",
-          bp: "138/84 mmHg",
-          hr: "96 bpm",
-          spo2: "92% on room air",
-          weight: "Not recorded in chart",
-          note: "Pre-transfer respiratory profile aligned with recorded airway/pulmonary condition"
-        };
-      }
-
-      if (condText.includes("heart") || condText.includes("cardiac") || condText.includes("hypertension") || condText.includes("coronary") || condText.includes("arrhythm")) {
-        return {
-          type: "cardiac",
-          bp: "152/90 mmHg",
-          hr: "92 bpm",
-          spo2: "95% on room air",
-          weight: "Not recorded in chart",
-          note: "Pre-transfer cardiovascular profile aligned with recorded cardiac/BP condition"
-        };
-      }
-
-      if (condText.includes("diabet") || condText.includes("renal") || condText.includes("kidney")) {
-        return {
-          type: "metabolic",
-          bp: "142/86 mmHg",
-          hr: "84 bpm",
-          spo2: "97% on room air",
-          weight: "Not recorded in chart",
-          note: "Pre-transfer metabolic/renal profile aligned with recorded chronic condition"
-        };
-      }
-
-      return {
-        type: "general",
-        bp: "128/80 mmHg",
-        hr: "78 bpm",
-        spo2: "98% on room air",
-        weight: "Not recorded in chart",
-        note: "Pre-transfer outpatient triage profile based on recorded chart conditions"
-      };
+    function recordedName(c) {
+      return c?.text || c?.coding?.find(x => x.display)?.display || c?.coding?.[0]?.code || "Details unavailable";
     }
-
-    function isDuplicateOrTriageItem(codes, labelLower) {
-      const triageAndBodyCodes = [
-        "2085-9", "18262-6", "2089-1",
-        "85354-9", "55284-4", "8480-6", "8462-4",
-        "8867-4",
-        "2708-6", "59408-5",
-        "29463-7", "3141-9",
-        "8302-2"
-      ];
-      if (codes.some(c => triageAndBodyCodes.includes(c))) return true;
-      if (
-        labelLower.includes("body weight") ||
-        labelLower.includes("body height") ||
-        labelLower.includes("blood pressure") ||
-        labelLower.includes("heart rate") ||
-        labelLower.includes("oxygen saturation")
-      ) {
-        return true;
-      }
-      return false;
+    function recordStatus(c) {
+      return c?.coding?.[0]?.code || c?.text || "status unavailable";
     }
-
+    function allergySummary() {
+      const rows = currentLiveAllergies.filter(a => recordStatus(a.verificationStatus) !== "entered-in-error");
+      return rows.map(a => {
+        const reactions = (a.reaction || []).flatMap(r => (r.manifestation || []).map(recordedName));
+        return [recordedName(a.code), ...reactions, recordStatus(a.clinicalStatus),
+          a.verificationStatus && recordStatus(a.verificationStatus)].filter(Boolean).join(" — ");
+      }).join("; ") || "Allergy information unavailable. Confirm with the care team.";
+    }
+    function activeConditions() {
+      return currentLiveConditions.filter(c => ["active","recurrence","relapse"].includes(recordStatus(c.clinicalStatus))
+        && !["entered-in-error","refuted"].includes(recordStatus(c.verificationStatus)));
+    }
+    function conditionSummary() {
+      const list = activeConditions().map(c => recordedName(c.code));
+      return list.length ? list.slice(0,4).join("; ") + (list.length > 4 ? " (+" + (list.length-4) + " more in Problems)" : "")
+        : "No conditions marked active in the retrieved records.";
+    }
     function buildSandboxVitalsAndLabs(mode) {
-      const profile = inferConditionProfileFromSandbox();
-      let bpVal = profile.bp;
-      let bpDate = profile.note;
-      let hrVal = profile.hr;
-      let hrDate = profile.note;
-      let spo2Val = profile.spo2;
-      let spo2Date = profile.note;
-      let weightVal = profile.weight;
-      let weightDate = "Recorded at encounter";
-
-      const uniqueLabMap = new Map();
-
-      for (const r of currentLiveObservations) {
-        const codes = (r.code?.coding || []).map(c => c.code);
-        const label = r.code?.text || r.code?.coding?.[0]?.display || "";
-        const rawDate = r.effectiveDateTime || r.issued || "";
-        const obsDate = rawDate ? formatDisplayDate(rawDate) : "—";
-
-        if (codes.includes("85354-9") || codes.includes("55284-4")) {
-          const sys = r.component?.find(c => c.code?.coding?.some(x => x.code === "8480-6"))?.valueQuantity?.value;
-          const dia = r.component?.find(c => c.code?.coding?.some(x => x.code === "8462-4"))?.valueQuantity?.value;
-          if (sys && dia && bpVal === profile.bp) {
-            bpVal = `${Math.round(sys)}/${Math.round(dia)} mmHg`;
-            bpDate = `Recorded: ${obsDate}`;
-          }
-          continue;
+      const result = { labs: [], phaseNote: "Latest available readings in retrieved observations. Dates may differ." +
+        (mode === "return" ? " Discharge measurements and follow-up orders have not been verified." : "") };
+      const coded = (r, ...codes) => r?.code?.coding?.some(c =>
+        (!c.system || c.system === "http://loinc.org") && codes.includes(c.code));
+      const stamp = r => r.effectiveDateTime || r.effectiveInstant || r.effectivePeriod?.start || "";
+      const time = r => Date.parse(stamp(r)) || 0;
+      const qty = q => q?.value == null ? "" : [q.comparator, q.value, q.unit || q.code || "(unit unavailable)"].filter(x=>x!=null).join(" ");
+      const rows = currentLiveObservations.filter(r => ["final","amended","corrected"].includes(r.status))
+        .sort((a,b)=>time(b)-time(a));
+      for (const r of rows) {
+        const date = stamp(r) || "Measurement date unavailable";
+        let key, val = qty(r.valueQuantity);
+        if (coded(r,"85354-9","55284-4")) {
+          key = "bp";
+          const part = code => r.component?.find(c=>coded(c,code))?.valueQuantity;
+          const a = part("8480-6"), b = part("8462-4");
+          if (a?.value == null || b?.value == null) continue;
+          const unit = a.unit || a.code;
+          val = unit && unit === (b.unit || b.code) && !a.comparator && !b.comparator
+            ? a.value + "/" + b.value + " " + unit : qty(a) + " / " + qty(b);
+        } else if (coded(r,"8867-4")) key = "hr";
+        else if (coded(r,"2708-6","59408-5")) key = "spo2";
+        else if (coded(r,"29463-7","3141-9")) key = "weight";
+        if (key) {
+          if (val && !result[key]) result[key] = { val, date };
+        } else if (result.labs.length < 15) {
+          const value = val || r.valueString || (r.valueCodeableConcept && recordedName(r.valueCodeableConcept)) || "—";
+          result.labs.push({date,sortDate:stamp(r),measurement:recordedName(r.code),value});
         }
-
-        if (codes.includes("8867-4") && hrVal === profile.hr && r.valueQuantity?.value) {
-          hrVal = `${Math.round(r.valueQuantity.value)} ${r.valueQuantity.unit || "bpm"}`;
-          hrDate = `Recorded: ${obsDate}`;
-          continue;
-        }
-
-        if ((codes.includes("2708-6") || codes.includes("59408-5")) && spo2Val === profile.spo2 && r.valueQuantity?.value) {
-          spo2Val = `${Math.round(r.valueQuantity.value)}%`;
-          spo2Date = `Recorded: ${obsDate}`;
-          continue;
-        }
-
-        if ((codes.includes("29463-7") || codes.includes("3141-9")) && weightVal === profile.weight && r.valueQuantity?.value) {
-          weightVal = `${formatCleanNumber(Number(r.valueQuantity.value), 1)} ${r.valueQuantity.unit || "kg"}`;
-          weightDate = `Recorded: ${obsDate}`;
-          continue;
-        }
-
-        const labelLower = label.toLowerCase();
-        if (!label || isDuplicateOrTriageItem(codes, labelLower)) {
-          continue;
-        }
-
-        const dedupKey = `${labelLower.replace(/\s+/g, " ").trim()}|${obsDate}`;
-        if (uniqueLabMap.has(dedupKey)) {
-          continue;
-        }
-
-        let valText = "—";
-        if (r.valueQuantity?.value !== undefined) {
-          const cleanNum = formatCleanNumber(Number(r.valueQuantity.value), 1);
-          valText = `${cleanNum} ${r.valueQuantity.unit || ""}`.trim();
-        } else if (r.valueCodeableConcept?.text) {
-          valText = r.valueCodeableConcept.text;
-        } else if (r.valueString) {
-          valText = r.valueString;
-        }
-
-        uniqueLabMap.set(dedupKey, {
-          date: obsDate,
-          sortDate: rawDate,
-          value: cleanObservationText(valText),
-          measurement: cleanObservationText(label)
-        });
       }
-
-      const dedupedLabs = Array.from(uniqueLabMap.values()).sort(compareDateDesc).slice(0, 15);
-
-      if (mode === "return") {
-        const returnBp = bpVal === profile.bp ? "122/76 mmHg" : `${bpVal} (Post-care stabilized)`;
-        const returnHr = hrVal === profile.hr ? "72 bpm" : `${hrVal} (Discharge check)`;
-        const returnSpo2 = spo2Val === profile.spo2 ? "98% on room air" : `${spo2Val} (Post-treatment)`;
-        const returnWeight = weightVal === profile.weight
-          ? "Reconciled at discharge visit"
-          : `${weightVal} (Discharge reconciliation check)`;
-
-        const returnLabs = dedupedLabs.length
-          ? [
-              {
-                date: "2026-12-08",
-                sortDate: "2026-12-08",
-                value: "Pending (3–7d)",
-                measurement: "Post-Discharge Follow-Up Panel — Ordered for receiving clinician review"
-              },
-              ...dedupedLabs
-            ]
-          : [
-              {
-                date: "2026-12-08",
-                sortDate: "2026-12-08",
-                value: "Ordered",
-                measurement: "Follow-Up Diagnostic Check — Ordered for receiving clinician review after discharge"
-              }
-            ];
-
-        return {
-          phaseNote: "Discharge / Return Handoff Vitals & Results: Updated post-treatment vitals and chronological diagnostic results prior to returning to outpatient care.",
-          bp: { val: returnBp, date: "Discharge / Return Handoff" },
-          hr: { val: returnHr, date: "Discharge / Return Handoff" },
-          spo2: { val: returnSpo2, date: "Discharge / Return Handoff" },
-          weight: { val: returnWeight, date: "Discharge / Return Handoff" },
-          labs: returnLabs
-        };
-      }
-
-      const outboundLabs = dedupedLabs.length
-        ? dedupedLabs
-        : [
-            {
-              date: "—",
-              sortDate: "0000-00-00",
-              value: "—",
-              measurement: "No additional standalone lab panels recorded for this patient in the sandbox"
-            }
-          ];
-
-      return {
-        phaseNote: "Outbound Transfer Vitals & Results: Baseline/referral vitals and chronological diagnostic results sent to the receiving care center.",
-        bp: { val: bpVal, date: bpDate },
-        hr: { val: hrVal, date: hrDate },
-        spo2: { val: spo2Val, date: spo2Date },
-        weight: { val: weightVal, date: weightDate },
-        labs: outboundLabs
-      };
+      for (const key of ["bp","hr","spo2","weight"]) result[key] ??= {val:"Unavailable", date:"No usable reading retrieved"};
+      return result;
     }
+
 
     // ==========================================
     // LIVE SANDBOX BIDIRECTIONAL RECONCILIATION ENGINE
@@ -3115,11 +2970,11 @@
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const [allergyRes, condRes, medRes, immRes, obsRes] = await Promise.all([
-          fetch(`${issUrl}/AllergyIntolerance?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
-          fetch(`${issUrl}/Condition?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
-          fetch(`${issUrl}/MedicationRequest?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
-          fetch(`${issUrl}/Immunization?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
-          fetch(`${issUrl}/Observation?patient=${encodeURIComponent(currentPatientId)}&_sort=-date&_count=50`).then(r => r.ok ? r.json() : { entry: [] })
+          fetch(`${issUrl}/AllergyIntolerance?patient=${encodeURIComponent(currentPatientId)}`).then(r => { if (!r.ok) throw new Error("FHIR request failed: " + r.status); return r.json(); }),
+          fetch(`${issUrl}/Condition?patient=${encodeURIComponent(currentPatientId)}`).then(r => { if (!r.ok) throw new Error("FHIR request failed: " + r.status); return r.json(); }),
+          fetch(`${issUrl}/MedicationRequest?patient=${encodeURIComponent(currentPatientId)}`).then(r => { if (!r.ok) throw new Error("FHIR request failed: " + r.status); return r.json(); }),
+          fetch(`${issUrl}/Immunization?patient=${encodeURIComponent(currentPatientId)}`).then(r => { if (!r.ok) throw new Error("FHIR request failed: " + r.status); return r.json(); }),
+          fetch(`${issUrl}/Observation?patient=${encodeURIComponent(currentPatientId)}&_sort=-date&_count=50`).then(r => { if (!r.ok) throw new Error("FHIR request failed: " + r.status); return r.json(); })
         ]);
 
         currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource).filter(Boolean);
@@ -3128,55 +2983,8 @@
         currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
         currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
 
-        if (!currentLiveAllergies.length && fallbackClinical?.allergies) {
-          currentLiveAllergies = [{
-            resourceType: "AllergyIntolerance",
-            id: `allergy-${currentPatientId}`,
-            code: { text: fallbackClinical.allergies }
-          }];
-        }
-
-        if (!currentLiveConditions.length && fallbackClinical?.conditions?.length) {
-          currentLiveConditions = fallbackClinical.conditions.map((cText, i) => ({
-            resourceType: "Condition",
-            id: `cond-${currentPatientId}-${i + 1}`,
-            code: { text: cText }
-          }));
-        }
-
-        if (!currentLiveMeds.length && fallbackClinical?.outboundMeds?.length) {
-          currentLiveMeds = fallbackClinical.outboundMeds.map((mObj, i) => ({
-            resourceType: "MedicationRequest",
-            id: `med-${currentPatientId}-${i + 1}`,
-            status: "active",
-            medicationCodeableConcept: { text: mObj.name },
-            dosageInstruction: [{ text: mObj.sig }],
-            dispenseRequest: {
-              quantity: { value: mObj.qty, unit: mObj.unit },
-              expectedSupplyDuration: { value: mObj.days, unit: "days" },
-              numberOfRepeatsAllowed: mObj.refills
-            }
-          }));
-        }
-
-        if (!currentLiveObservations.length && fallbackClinical?.labs?.length) {
-          currentLiveObservations = fallbackClinical.labs.map((labItem, i) => ({
-            resourceType: "Observation",
-            id: `obs-lab-${currentPatientId}-${i + 1}`,
-            status: "final",
-            effectiveDateTime: labItem.date,
-            code: { text: labItem.measurement },
-            valueString: labItem.value
-          }));
-        }
-
-        const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
-        document.getElementById("safety-allergies").textContent =
-          allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
-
-        const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
-        document.getElementById("safety-conditions").textContent =
-          conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        document.getElementById("safety-allergies").textContent = allergySummary();
+        document.getElementById("safety-conditions").textContent = conditionSummary();
 
         setActiveChartTab("meds");
         updateDirectionUI("outbound");
@@ -3230,7 +3038,19 @@
     // ==========================================
     // SHARED CLINICAL SUMMARY & DIRECTION LOGIC
     // ==========================================
+    let shareVersion = 0;
+    function resetHandoffLinks() {
+      shareVersion++;
+      currentSummaryViewerUrl = currentRxViewerUrl = "";
+      document.getElementById("shl-output").classList.add("hidden");
+      document.getElementById("shl-gen-status").classList.add("hidden");
+      for (const id of ["qrcode-summary","qrcode-rx","shl-summary-string","shl-ips-string","shl-rx-string"]) document.getElementById(id)?.replaceChildren();
+      for (const id of ["link-open-ips","link-open-rx"]) document.getElementById(id)?.removeAttribute("href");
+    }
+    pharmacySelect.addEventListener("change",resetHandoffLinks);
+    customPharmacyInput.addEventListener("input",resetHandoffLinks);
     function updateDirectionUI(mode) {
+      resetHandoffLinks();
       currentMode = mode;
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
       const mvPat = window.activeMesaValleyPatient;
@@ -3239,7 +3059,7 @@
         btnOutbound.classList.add("active");
         btnReturn.classList.remove("active");
         transferBanner.classList.remove("return-mode");
-        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and baseline outpatient medications into an interoperable transfer packet.`;
+        transferBanner.textContent = "OUTBOUND TRANSFER — Review the available record from " + facilityName + ". Preparing a summary does not confirm delivery.";
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
@@ -3255,8 +3075,9 @@
         btnReturn.classList.add("active");
         btnOutbound.classList.remove("active");
         transferBanner.classList.add("return-mode");
-        transferBanner.textContent =
-          `DISCHARGE / RETURN HANDOFF — Preparing a clinical summary for ${facilityName} and a separate medication handoff for pharmacy review. Sharing supports care coordination and medication verification. Prescription transmission is not performed by this application.`;
+        transferBanner.textContent = isLiveFhir
+          ? "DISCHARGE REVIEW — Same source record. No separate discharge encounter or medication changes verified. No prescriptions sent."
+          : "SIMULATED RETURN — Review the scripted Mesa Valley follow-up scenario. No prescriptions sent.";
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
@@ -3280,6 +3101,47 @@
     // MY CARE GUIDE | FOUR USER VIEWS
     // Powered by ChartStride
     // ==========================================
+
+    function renderEmergency(panel,live) {
+      const put = (parent,tag,text,css="") => {
+        const el=document.createElement(tag);
+        el.textContent=text;
+        el.style.cssText=css;
+        parent.appendChild(el);
+        return el;
+      };
+      const read=id=>document.getElementById(id).textContent;
+      const heading="margin:16px 0 6px;color:#073A69;font-size:1.04rem";
+      put(panel,"h3","Emergency / EMT · " + (currentMode==="return"?"Return review":"Outbound transfer"),heading);
+      put(panel,"p",live?"Sandbox record • Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
+      const alert=put(panel,"div","","padding:14px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:6px");
+      put(alert,"strong","Allergies and reactions");
+      put(alert,"div",live ? allergySummary() : read("safety-allergies"),"margin-top:6px;line-height:1.5");
+      put(panel,"h3",live?"Recorded measurements":"Simulated measurements",heading);
+      const grid=put(panel,"div","","display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px");
+      for (const [key,label] of [["bp","Blood pressure"],["hr","Heart rate"],["spo2","Oxygen saturation"]]) {
+        const card=put(grid,"div","","padding:12px;background:#eff7fa;border-radius:8px;overflow-wrap:anywhere");
+        put(card,"small",label);
+        put(card,"strong",read("vital-"+key),"display:block;margin:6px 0;color:#073A69;font-size:1.1rem");
+        put(card,"small",read("vital-"+key+"-date"));
+      }
+      put(panel,"h3",live?"Conditions marked active in the record":"Scenario conditions",heading);
+      if (live) {
+        const list=activeConditions();
+        put(panel,"p","Source order only. Active status may be historical. See Clinical Transfer for the complete retrieved list.");
+        const ul=put(panel,"ul","");
+        for (const c of list) put(ul,"li",recordedName(c.code) + " · Onset " + (c.onsetDateTime || c.onsetPeriod?.start || "unavailable"));
+        if (!list.length) put(panel,"p",conditionSummary());
+      } else put(panel,"p",read("safety-conditions"));
+      put(panel,"h3","Medication requests · confirm current use",heading);
+      const ul=put(panel,"ul","");
+      if (live) {
+        const meds=currentLiveMeds.filter(m=>m.status==="active");
+        for(const m of meds) put(ul,"li",getMedDisplayName(m)+(m.doNotPerform?" · Do not perform":"")+" · "+(m.authoredOn || "Request date unavailable"));
+        if (!meds.length) put(panel,"p","No active requests retrieved.");
+      } else put(panel,"p",read("safety-meds"));
+      put(panel,"p","Select Clinical Transfer for the chart, sharing options or patient switching.");
+    }
 
     function setupCareViews() {
 
@@ -3399,11 +3261,8 @@
         // ==========================================
 
         if (i === 1) {
-          add("h3", "Emergency Clinical Snapshot");
-          add("p",
-            "Training demonstration. Confirm critical " +
-            "information with the clinical care team."
-          );
+          renderEmergency(panel,live);
+          return;
         }
 
         if (i === 2) {
@@ -3431,35 +3290,7 @@
           : "Allergies and Adverse Reactions"
         );
 
-        if (live) {
-
-          if (!currentLiveAllergies.length) {
-            add("p",
-              "Allergy information unavailable. " +
-              "Confirm with the care team."
-            );
-          }
-
-          currentLiveAllergies.forEach(allergy => {
-
-            const reactions =
-              (allergy.reaction || []).flatMap(reaction =>
-                (reaction.manifestation || []).map(names)
-              );
-
-            add("p",
-              names(allergy.code) + " — " +
-              (reactions.join(", ") ||
-               "Reaction details unavailable")
-            );
-
-          });
-
-        } else {
-
-          add("p", byId("safety-allergies").textContent);
-
-        }
+        add("p", live ? allergySummary() : byId("safety-allergies").textContent);
 
         // ==========================================
         // DOCUMENTED HEALTH CONDITIONS
@@ -3499,39 +3330,6 @@
           }
         }
 
-        // ==========================================
-        // EMERGENCY VIEW | SIMULATED VITALS
-        // ==========================================
-
-        if (i === 1 && !live) {
-
-          add("h3", "Recorded Measurements — Simulation");
-
-          const measurements = [
-            ["bp", "Blood pressure"],
-            ["hr", "Heart rate"],
-            ["spo2", "Oxygen saturation"]
-          ];
-
-          measurements.forEach(([id, label]) => {
-
-            add("p",
-              label + ": " +
-              byId("vital-" + id).textContent +
-              " — " +
-              byId("vital-" + id + "-date").textContent
-            );
-
-          });
-
-        }
-
-        if (i === 1 && live) {
-          add("p",
-            "Vital signs are pending source-data " +
-            "verification in this demonstration."
-          );
-        }
 
         // ==========================================
         // MEDICATION INFORMATION
@@ -3727,15 +3525,11 @@
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
         currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource).filter(Boolean);
-        const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
-        document.getElementById("safety-allergies").textContent =
-          allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
+        document.getElementById("safety-allergies").textContent = allergySummary();
 
         const condRes = await client.request(`Condition?patient=${client.patient.id}`);
         currentLiveConditions = (condRes.entry || []).map(e => e.resource).filter(Boolean);
-        const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
-        document.getElementById("safety-conditions").textContent =
-          conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        document.getElementById("safety-conditions").textContent = conditionSummary();
 
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
         currentLiveMeds = (medRes.entry || []).map(e => e.resource).filter(Boolean);
@@ -4329,21 +4123,8 @@
       const problemEntries = currentLiveConditions.map(c => wrapEntry({ ...c }));
       const allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
 
-      let medEntries = [];
-      if (currentMode === "return") {
-        const rec = getLiveSandboxReconciledData();
-        medEntries = rec.returnIpsMeds.map((medText, i) => wrapEntry({
-          resourceType: "MedicationRequest",
-          id: `ips-ret-med-${i + 1}-${crypto.randomUUID().slice(0, 8)}`,
-          status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
-          intent: "order",
-          authoredOn: nowIso,
-          subject: { reference: patientEntry.fullUrl, display: currentPatientName },
-          medicationCodeableConcept: { text: medText }
-        }));
-      } else {
-        medEntries = currentLiveMeds.map(m => wrapEntry({ ...m }));
-      }
+      // Keep the source requests intact in both stages. Never create new discharge orders.
+      const medEntries = currentLiveMeds.map(m => wrapEntry(structuredClone(m)));
 
       const immunizationEntries = getDeduplicatedSandboxImmunizations().map(item => wrapEntry({ ...item.resource }));
       const resultEntries = currentLiveObservations.map(o => wrapEntry({ ...o }));
@@ -4525,6 +4306,8 @@
       return `https://viewer.tcpdev.org/shlink.html#${shlink}`;
     }
     async function generateDualSmartHealthLinks() {
+      resetHandoffLinks();
+      const version = shareVersion;
       
       // Reset document generation stages
       updateHL7Step("assemble", "waiting");
@@ -4587,18 +4370,20 @@
         // Build the separate pharmacy transfer packet
         const rxBundle = buildPharmacyTransferBundle();
         
-          currentSummaryViewerUrl = await hostOnVaxxLink(
+          const summaryUrl = await hostOnVaxxLink(
           ipsBundle,
           `International Patient Summary — ${currentPatientName} (${directionLabel})`,
           true
         );
 
-        currentRxViewerUrl = await hostOnVaxxLink(
+        const rxUrl = await hostOnVaxxLink(
           rxBundle,
           `Medication Summary — Pharmacy Handoff`
         );
 
-        // HL7 Step 5 - Begin generating shareable QR codes
+        if (version !== shareVersion) return;
+        currentSummaryViewerUrl = summaryUrl;
+        currentRxViewerUrl = rxUrl;
         updateHL7Step("share", "processing");
         
         summaryQrContainer.innerHTML = "";
@@ -4610,7 +4395,7 @@
         });
         document.getElementById("link-open-ips").href = currentSummaryViewerUrl;
         document.getElementById("shl-ips-string").textContent = currentSummaryViewerUrl;
-        document.getElementById("shl-summary-meta").textContent = "Full clinical chart for receiving EHR/clinician • Scan QR or click link";
+        document.getElementById("shl-summary-meta").textContent = "Available clinical summary for receiving EHR/clinician • Scan QR or click link";
 
         rxQrContainer.innerHTML = "";
         new QRCode(rxQrContainer, {
@@ -4727,6 +4512,7 @@
     });
     document.getElementById("btn-switch-patient").addEventListener("click", async () => {
       // Clear previously generated QR output so stale QRs aren't shown for the next patient
+      resetHandoffLinks();
       const shlBox = document.getElementById("shl-output");
       const statusEl = document.getElementById("shl-gen-status");
       if (shlBox) shlBox.classList.add("hidden");

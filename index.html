@@ -1475,7 +1475,7 @@
       <div class="card">
         <h2>Care Transition Chart Details</h2>
         <p class="desc">
-          Switch between medication requests, recorded conditions, and immunization records for the selected handoff stage.
+          Switch between medication requests, medical conditions, immunizations, and social history for the selected handoff stage.
         </p>
 
         <div class="chart-tabs" role="tablist" aria-label="Clinical Chart Sections">
@@ -1483,11 +1483,12 @@
             Medications
           </button>
           <button id="tab-btn-problems" class="chart-tab-btn" type="button" role="tab" aria-selected="false" data-tab="problems">
-            Problems
+            Medical Conditions
           </button>
           <button id="tab-btn-immunizations" class="chart-tab-btn" type="button" role="tab" aria-selected="false" data-tab="immunizations">
             Immunizations
           </button>
+          <button id="tab-btn-social" class="chart-tab-btn" type="button" role="tab" aria-selected="false" data-tab="social">Social History &amp; Needs</button>
         </div>
 
         <div id="tab-panel-meds" class="chart-tab-panel" role="tabpanel">
@@ -1501,14 +1502,35 @@
             <table class="clinical-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Problem</th>
+                  <th>Record or onset date</th>
+                  <th>Medical condition</th><th>Record status</th>
                 </tr>
               </thead>
               <tbody id="problems-table-body">
                 <tr>
                   <td class="col-date">—</td>
                   <td>Loading problems...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <details id="care-notes" hidden><summary>Care Notes</summary><ul id="care-note-list"></ul></details>
+        </div>
+
+        <div id="tab-panel-social" class="chart-tab-panel hidden" role="tabpanel">
+          <p class="desc">From the retrieved problem list. Employment and other background details may be historical. Confirm any current support needs with the patient.</p>
+          <div class="clinical-table-wrap">
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Record or onset date</th>
+                  <th>Social history or need</th><th>Record status</th>
+                </tr>
+              </thead>
+              <tbody id="social-table-body">
+                <tr>
+                  <td class="col-date">—</td>
+                  <td>Loading social...</td>
                 </tr>
               </tbody>
             </table>
@@ -1735,6 +1757,7 @@
       const buttons = document.querySelectorAll(".chart-tab-btn");
       const panels = {
         meds: document.getElementById("tab-panel-meds"),
+        social: document.getElementById("tab-panel-social"),
         problems: document.getElementById("tab-panel-problems"),
         immunizations: document.getElementById("tab-panel-immunizations")
       };
@@ -1805,23 +1828,31 @@
     }
 
     function renderProblemsTable(rows) {
-      const tbody = document.getElementById("problems-table-body");
-      if (!tbody) return;
-      tbody.innerHTML = "";
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td class="col-date">—</td><td>No active or historical problems recorded.</td></tr>`;
-        return;
+      const notes=document.getElementById("care-note-list");
+      notes.replaceChildren();
+      const groups={problems:[],social:[]};
+      for(const row of rows){
+        const data=row.source || {code:{text:row.problem}};
+        if(/^medication review due( |$)/i.test(row.problem)){
+          node(notes,"li",[row.date,row.problem,row.status].filter(Boolean).join(" · "));
+        } else groups[contextEntry(data)?"social":"problems"].push(row);
       }
-
-      rows.forEach(row => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="col-date">${row.date || "—"}</td>
-          <td class="col-primary">${row.problem}</td>
-        `;
-        tbody.appendChild(tr);
-      });
+      const fold=document.getElementById("care-notes");
+      fold.hidden=!notes.children.length;
+      fold.open=false;
+      for(const [key,items] of Object.entries(groups)){
+        const body=document.getElementById(key+"-table-body");
+        body.replaceChildren();
+        const title=key==="social"?"Social History & Needs":"Medical Conditions";
+        document.getElementById("tab-btn-"+key).textContent=title+" ("+items.length+")";
+        if(!items.length) node(node(body,"tr",""),"td",key==="social"?"No social history identified in the retrieved problem list.":"No medical conditions identified in the retrieved list.").colSpan=3;
+        for(const row of items){
+          const tr=node(body,"tr","");
+          node(tr,"td",row.date||"—","col-date");
+          node(tr,"td",row.problem,"col-primary");
+          node(tr,"td",row.status||"Status unavailable");
+        }
+      }
     }
 
     function renderResultsTable(rows) {
@@ -1873,13 +1904,13 @@
         const label = (c.code?.text || c.code?.coding?.[0]?.display || "Recorded Condition").trim();
         const rawDate = c.recordedDate || c.onsetDateTime || c.assertedDate || "";
         const dateLabel = rawDate ? formatDisplayDate(rawDate) : "—";
-        const key = `${label.toLowerCase()}|${dateLabel}`;
+        const key = JSON.stringify([label,rawDate,c.id,c.clinicalStatus,c.code]);
         if (!seenCond.has(key)) {
           seenCond.add(key);
           condRows.push({
             date: dateLabel,
             sortDate: rawDate,
-            problem: label
+            problem: label, source:c, status:recordStatus(c.clinicalStatus)
           });
         }
       });
@@ -2193,7 +2224,7 @@
     }
     function conditionSummary() {
       const list = activeConditions().map(c => recordedName(c.code));
-      return list.length ? list.slice(0,4).join("; ") + (list.length > 4 ? " (+" + (list.length-4) + " more in Problems)" : "")
+      return list.length ? list.slice(0,4).join("; ") + (list.length > 4 ? " (+" + (list.length-4) + " more in Medical Conditions)" : "")
         : "No active medical entries shown. Review the full problem list.";
     }
     // Display only. The FHIR export uses the original observation resources.
@@ -3204,15 +3235,12 @@
 
     function updateChartTabCounts() {
       const medCount = document.querySelectorAll("#meds-list li").length;
-      const probCount = document.querySelectorAll("#problems-table-body tr").length;
       const immCount = document.querySelectorAll("#immunizations-table-body tr").length;
 
       const medBtn = document.getElementById("tab-btn-meds");
-      const probBtn = document.getElementById("tab-btn-problems");
       const immBtn = document.getElementById("tab-btn-immunizations");
 
       if (medBtn) medBtn.textContent = `Medications (${medCount})`;
-      if (probBtn) probBtn.textContent = `Problems (${probCount})`;
       if (immBtn) immBtn.textContent = `Immunizations (${immCount})`;
     }
 

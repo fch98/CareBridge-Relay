@@ -959,10 +959,10 @@
     <section id="launch-view" class="card">
       <h2>Select Your Health System or FHIR Sandbox</h2>
       <p class="desc">
-        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate scannable SMART Health Link QR codes and shareable viewer links.
+        Select a health information source to access your records, review your care transition, and generate shareable QR codes for your healthcare team or pharmacy.
       </p>
 
-      <label for="facility-select">Participating Health System</label>
+      <label for="facility-select">Select Health Information Source</label>
       <select id="facility-select">
         <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
@@ -978,7 +978,7 @@
         </option>
       </select>
       <div class="helper-note">
-        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, International Patient Summary (IPS) &amp; 5-Minute Tab Inactivity Logoff
+        Supports HL7 FHIR R4, International Patient Summary (IPS), and SMART Health Links. Automatic sign-out after 5 minutes of inactivity.
       </div>
 
       <div class="btn-row">
@@ -1553,7 +1553,7 @@
 
       const sortedRows = [...rows].sort(compareDateDesc);
       if (!sortedRows.length) {
-        tbody.innerHTML = `<tr><td class="col-date">—</td><td class="col-value">—</td><td>No diagnostic test or lab records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td class="col-date">—</td><td class="col-value">—</td><td>No additional results to display from the records retrieved.</td></tr>`;
         return;
       }
 
@@ -1563,6 +1563,16 @@
           const cell = document.createElement("td");
           cell.className = name;
           cell.textContent = value ?? "—";
+          if(name==="col-value" && row.original){
+            const details=document.createElement("details");
+            const summary=document.createElement("summary");
+            summary.textContent="Original value";
+            summary.style.cursor="pointer";
+            details.appendChild(summary);
+            details.appendChild(document.createTextNode(row.original));
+            details.style.overflowWrap="anywhere";
+            cell.appendChild(details);
+          }
           tr.appendChild(cell);
         }
         tbody.appendChild(tr);
@@ -1938,20 +1948,83 @@
       const rounded = Number(n.toFixed(digits));
       return String(rounded === 0 && n !== 0 ? n : rounded);
     }
-    function buildSandboxVitalsAndLabs(mode) {
-      const result = { labs: [], phaseNote: "Latest retrieved readings, rounded for display. Check each date. Readings may be historical." +
+    const vitalCodes={bp:["85354-9","55284-4"],hr:["8867-4"],spo2:["2708-6","59408-5"],weight:["29463-7","3141-9"]};
+    const matchesVital=(r,key)=>r?.code?.coding?.some(c=>
+      (!c.system || c.system==="http://loinc.org") && vitalCodes[key].includes(c.code));
+    const vitalMatch=(r,key)=>matchesVital(r,key)||(["hr","spo2"].includes(key)&&r.component?.some(c=>matchesVital(c,key)));
+    let vitalSearchNotes={};
+    async function supplementVitals(bundle,patientId,request) {
+      if(!patientId || bundle?.resourceType!=="Bundle") throw new Error("Invalid observation search response");
+      const resources=b=>(b.entry||[]).map(e=>e.resource).filter(r=>r?.resourceType==="Observation");
+      const rows=resources(bundle);
+      const notes={};
+      const first=buildSandboxVitalsAndLabs("outbound",rows,{});
+      const missing=Object.keys(vitalCodes).filter(key=>first[key].val==="Unavailable");
+      await Promise.all(missing.map(async key=>{
+        const path="Observation?patient="+encodeURIComponent(patientId)+"&code="+vitalCodes[key].join(",")+"&_sort=-date&_count=10";
+        try {
+          const page=await request(path);
+          if(page?.resourceType!=="Bundle" || page.entry?.some(e=>e.resource?.resourceType==="OperationOutcome" && e.resource.issue?.some(i=>["error","fatal"].includes(i.severity)))) throw new Error();
+          const matches=resources(page).filter(r=>vitalMatch(r,key));
+          const verified=matches.filter(r=>{
+            const ref=r.subject?.reference||"";
+            return ref==="Patient/"+patientId || ref.endsWith("/Patient/"+patientId);
+          });
+          const selection=buildSandboxVitalsAndLabs("outbound",verified,{})[key];
+          if(selection.source){
+            if(!rows.some(r=>r.id && r.id===selection.source.id)) rows.push(selection.source);
+          }
+          notes[key]=matches.length!==verified.length?"Patient match could not be verified":
+            (matches.length || rows.some(r=>vitalMatch(r,key)))?"No usable value in the records checked":
+            "No matching reading returned";
+        } catch { notes[key]="Additional search failed. Try reconnecting."; }
+      }));
+      const checked=buildSandboxVitalsAndLabs("outbound",rows,{});
+      const pending=["hr","spo2"].filter(k=>checked[k].val==="Unavailable");
+      if(pending.length){
+        try {
+          const page=await request("Observation?patient="+encodeURIComponent(patientId)+"&category=vital-signs&_count=50&_sort=-date");
+          if(page?.resourceType!=="Bundle" || page.entry?.some(e=>e.resource?.resourceType==="OperationOutcome" && e.resource.issue?.some(i=>["error","fatal"].includes(i.severity)))) throw new Error();
+          const candidates=resources(page).filter(r=>{
+            const ref=r.subject?.reference||"";
+            return ref==="Patient/"+patientId || ref.endsWith("/Patient/"+patientId);
+          });
+          const extra=buildSandboxVitalsAndLabs("outbound",candidates,{});
+          for(const k of pending){
+            const picked=extra[k].source;
+            if(picked && !rows.some(r=>r===picked || (r.id && r.id===picked.id))) rows.push(picked);
+            if(!picked && candidates.some(r=>vitalMatch(r,k))) notes[k]="Matching record found without a usable confirmed value";
+            if(!picked && notes[k]==="No matching reading returned") notes[k]="No matching reading in the results checked";
+          }
+        } catch { for(const k of pending) notes[k]="Search incomplete. Vital signs request failed."; }
+      }
+      if(currentPatientId!==patientId) return;
+      currentLiveObservations=rows;
+      vitalSearchNotes=notes;
+    }
+    function buildSandboxVitalsAndLabs(mode,observations=currentLiveObservations,notes=vitalSearchNotes) {
+      const result = { labs: [], phaseNote: "Latest usable readings found in the records checked. Values are rounded for display and may be historical. Check each date." +
         (mode === "return" ? " Discharge measurements and follow-up orders have not been verified." : "") };
+      if(Object.keys(notes).length) result.phaseNote+=" Separate searches attempted for missing vitals. Both stages use the same sandbox record.";
       const coded = (r, ...codes) => r?.code?.coding?.some(c =>
         (!c.system || c.system === "http://loinc.org") && codes.includes(c.code));
       const stamp = r => r.effectiveDateTime || r.effectiveInstant || r.effectivePeriod?.start || "";
       const time = r => Date.parse(stamp(r)) || 0;
       const qty = q => q?.value == null ? "" : [q.comparator, q.value, q.unit || q.code || "(unit unavailable)"].filter(x=>x!=null).join(" ");
-      const rows = currentLiveObservations.filter(r => ["final","amended","corrected"].includes(r.status))
+      const rows = observations.filter(r => ["final","amended","corrected"].includes(r.status))
         .sort((a,b)=>time(b)-time(a));
       for (const r of rows) {
         const date = stamp(r) ? displayRecordedTime(stamp(r)) : "Measurement date unavailable";
+        let panelReading=false;
+        for(const k of ["hr","spo2"]){
+          const component=r.component?.find(c=>matchesVital(c,k) && !c.dataAbsentReason && Number.isFinite(c.valueQuantity?.value));
+          if(!component || (matchesVital(r,k) && r.valueQuantity?.value!=null)) continue;
+          const q=component.valueQuantity;
+          panelReading=true;
+          if(!result[k]) result[k]={val:qty(q.comparator?q:{...q,value:displayReading(q.value,1)}),source:r,rawDate:stamp(r),date};
+        }
         let key, val = qty(r.valueQuantity);
-        if (coded(r,"85354-9","55284-4")) {
+        if (matchesVital(r,"bp")) {
           key = "bp";
           const part = code => r.component?.find(c=>coded(c,code))?.valueQuantity;
           const a = part("8480-6"), b = part("8462-4");
@@ -1959,24 +2032,30 @@
           const unit = a.unit || a.code;
           val = unit && unit === (b.unit || b.code) && !a.comparator && !b.comparator
             ? displayReading(a.value,0) + "/" + displayReading(b.value,0) + " " + (unit === "mm[Hg]" ? "mmHg" : unit) : qty(a) + " / " + qty(b);
-        } else if (coded(r,"8867-4")) key = "hr";
-        else if (coded(r,"2708-6","59408-5")) key = "spo2";
-        else if (coded(r,"29463-7","3141-9")) key = "weight";
+        } else if (matchesVital(r,"hr")) key = "hr";
+        else if (matchesVital(r,"spo2")) key = "spo2";
+        else if (matchesVital(r,"weight")) key = "weight";
         if (key) {
           if (key !== "bp" && val && !r.valueQuantity.comparator) {
             val = qty({...r.valueQuantity, value: displayReading(r.valueQuantity.value,1)});
           }
-          if (val && !result[key]) result[key] = { val, rawDate: stamp(r), date: stamp(r) ? displayRecordedTime(stamp(r)) : "Measurement date unavailable" };
-        } else if (result.labs.length < 15) {
+          if (val && !result[key]) result[key] = { val, source:r, rawDate: stamp(r), date: stamp(r) ? displayRecordedTime(stamp(r)) : "Measurement date unavailable" };
+        } else if ((!panelReading || val || r.valueString || r.valueCodeableConcept) && result.labs.length < 15) {
           const q=r.valueQuantity;
-          if (q?.value != null && (q.unit || q.code)==="Cel") {
-            val=qty({...q,unit:"°C",value:q.comparator?q.value:displayReading(q.value,1)});
+          const original=val;
+          const unit=q?.unit||q?.code;
+          if(Number.isFinite(q?.value) && !q.comparator){
+            const digits=unit==="Cel" || (unit==="cm" && coded(r,"8302-2","8306-3")) || coded(r,"39156-5") ? 1 :
+              unit==="mg/dL" && coded(r,"2093-3","2571-8","2085-9","18262-6","13457-7") ? 2 : null;
+            const n=digits===null?Number(q.value.toPrecision(12)):Number(displayReading(q.value,digits));
+            const noise=Math.abs(n-q.value)<=Math.abs(q.value)*1e-10;
+            if(digits!==null || noise) val=qty({...q,unit:unit==="Cel"?"°C":unit,value:n});
           }
           const value = val || r.valueString || (r.valueCodeableConcept && recordedName(r.valueCodeableConcept)) || "—";
-          result.labs.push({date,sortDate:stamp(r),measurement:recordedName(r.code),value});
+          result.labs.push({date,sortDate:stamp(r),measurement:recordedName(r.code),value,original:original && original!==val?original:null});
         }
       }
-      for (const key of ["bp","hr","spo2","weight"]) result[key] ??= {val:"Unavailable", date:"No usable reading retrieved"};
+      for (const key of ["bp","hr","spo2","weight"]) result[key] ??= {val:"Unavailable", date:notes[key] || "No usable reading retrieved"};
       return result;
     }
 
@@ -2891,7 +2970,11 @@
         currentLiveConditions = (condRes.entry || []).map(e => e.resource).filter(Boolean);
         currentLiveMeds = (medRes.entry || []).map(e => e.resource).filter(Boolean);
         currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
-        currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
+        await supplementVitals(obsRes,currentPatientId,async path=>{
+          const response=await fetch(issUrl+"/"+path);
+          if(!response.ok) throw new Error();
+          return response.json();
+        });
 
         document.getElementById("safety-allergies").textContent = allergySummary();
         document.getElementById("safety-conditions").textContent = conditionSummary();
@@ -3448,7 +3531,7 @@
         currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
 
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&_sort=-date&_count=50`);
-        currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
+        await supplementVitals(obsRes,client.patient.id,path=>client.request(path));
 
         setActiveChartTab("meds");
         beginCareRecord();

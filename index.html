@@ -868,7 +868,69 @@
       .guide-brand {flex-direction:column;text-align:center}
       .guide-mission {text-align:center}
     }
-  </style>
+      #summary-view .btn-row button{white-space:normal;max-width:100%}
+    #summary-view [hidden]{display:none!important}
+    #summary-view{overflow-wrap:anywhere}
+    #summary-view:not([data-page="transitions"]) :is(#care-views,#transfer-banner,.safety-card,#stage-card,#person-card),
+    #summary-view:not([data-page="transitions"]):not([data-page="health"]) :is(#results-card,#chart-card),
+    #summary-view:not([data-page="share"]) #sharing-card,
+    #summary-view:not([data-page="home"]) #patient-home,
+    #summary-view[data-page="home"] #record-nav,
+    #summary-view:not([data-page="home"]) #greeting,
+    #summary-view[data-page="home"] #record-context,
+    #summary-view[data-page="emergency"] #urgent,
+    #summary-view[data-page="transitions"] #record-context,
+    #summary-view[data-page="share"] #sharing-card .shl-card[hidden]{display:none!important}
+    #summary-view[data-page="share"] #sharing-card,#summary-view[data-page="health"] #results-card{display:block!important}
+    #summary-view[data-page="health"].expanded #chart-card{display:block!important}
+    #summary-view[data-page="health"]:not(.expanded) #chart-card{display:none!important}
+    #summary-view[data-page="transitions"] #sharing-card{display:none!important}
+    .home-greeting,#record-context{background:#e5f5f2;border:1px solid #c2e5df;padding:18px 22px;border-radius:13px;color:#154c50;margin-bottom:16px}
+    #greeting{font-size:clamp(1.38rem,3.6vw,1.9rem);letter-spacing:-.025em;margin:0 0 2px;color:#093d5a}
+    #source-label,#record-source{font-size:.88rem}
+    #record-context{padding:12px 16px}
+    #record-nav,.home-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+    #record-nav{position:sticky;top:0;background:#f4f7fa;padding:8px 0;z-index:5}
+    #record-nav button,.home-footer button{min-height:42px;font-size:.87rem;padding:8px 12px}
+    #urgent{background:#fff5f2;border:1px solid #e9b7ad;color:#923422}
+    #patient-home h2,#patient-panel h2{color:#093d5a;font-size:1.22rem;margin:0 0 14px}
+    .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+    .home-actions button{cursor:pointer;display:flex;align-items:center;text-align:left;gap:14px;background:white;border-radius:13px;color:#093d5a;padding:19px 17px;border:1px solid #d5e2e8;box-shadow:0 2px 4px #12385207;white-space:normal;min-width:0}
+    .home-actions button:hover{border-color:#0f766e;background:#f6fffd}
+    .home-actions button:after{content:'›';font-size:25px;margin-left:auto;color:#487581}
+    .home-actions button:last-child{grid-column:1/-1;color:#932f20;background:#fff8f5;border-color:#e9cbc2}
+    .home-actions svg{box-sizing:border-box;background:#e5f5f2;color:#0f766e;width:48px;height:48px;flex:none;border-radius:13px;padding:11px}
+    .home-actions button:last-child svg{background:#ffe8de;color:#ad3c27}
+    .home-actions strong,.home-actions small{display:block;font-size:1.05rem;line-height:1.35}
+    .home-actions small{color:#506575;font-size:.88rem;font-weight:400;margin-top:4px}
+    .home-counts{display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+    .home-counts div{background:#eff6fa;padding:12px;border-radius:8px;font-size:.87rem}
+    .home-counts strong{display:block;font-size:1.3rem;color:#074d70}
+    .patient-note{font-size:.9rem;color:#435d70;margin:10px 0}
+    .home-footer{justify-content:flex-start}
+    #summary-view button:focus-visible{outline:3px solid #cd7d14;outline-offset:3px}
+    #shl-output{grid-template-columns:minmax(0,1fr)}
+    #sharing-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:290px;overflow:auto;background:#f3f7fa;padding:12px;font-size:.83rem}
+    #sharing-card summary{cursor:pointer;color:#075887;font-weight:600}
+    #sharing-card .shl-info{min-width:0}
+    #summary-view select{max-width:100%}
+    @media(max-width:670px){
+      .home-actions button:last-child{order:-1}
+      .home-actions{grid-template-columns:1fr;gap:9px}
+      .home-actions button{padding:13px 12px;gap:11px}
+      .home-actions svg{width:41px;height:41px;padding:9px}
+      .home-actions strong{font-size:1rem}
+      .home-actions small{font-size:.83rem}
+      .home-counts{grid-template-columns:1fr 1fr}
+      .home-greeting{padding:14px}
+      #record-nav button{font-size:.8rem;padding:8px}
+      #summary-view .toggle-group{flex-wrap:wrap}
+      #summary-view .toggle-btn{white-space:normal;min-width:100px}
+      .guide-mission{display:none}
+      #summary-view .card{padding:15px}
+    }
+    #results-card,#chart-card{scroll-margin-top:80px}
+</style>
 </head>
 <body>
   <div class="container">
@@ -957,9 +1019,9 @@
 
     <!-- VIEW 1: HEALTH SYSTEM / SANDBOX LAUNCH SCREEN -->
     <section id="launch-view" class="card">
-      <h2>Select Your Health System or FHIR Sandbox</h2>
+      <h2>Access My Care Guide</h2>
       <p class="desc">
-        Select a health information source to access your records, review your care transition, and generate shareable QR codes for your healthcare team or pharmacy.
+        Choose Mesa Valley for a guided simulation or the Regional SMART on FHIR R4 Sandbox for patient sign-in. All records are synthetic.
       </p>
 
       <label for="facility-select">Select Health Information Source</label>
@@ -1048,8 +1110,39 @@
     </section>
 
     <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
-    <section id="summary-view" class="hidden">
-      <div class="card">
+    <section id="summary-view" class="hidden" data-page="home">
+      <nav id="record-nav" aria-label="Patient navigation">
+        <button type="button" class="btn-secondary" data-go="home">← Back to Home</button>
+        <button type="button" class="btn-secondary" id="urgent" data-go="emergency">Emergency Information</button>
+      </nav>
+      <div id="record-context"><strong id="record-name"></strong><div id="record-source"></div></div>
+      <div id="patient-home">
+        <div class="home-greeting">
+          <h2 id="greeting" tabindex="-1"></h2>
+          <div id="source-label"></div>
+          <div class="patient-note" id="home-stage"></div>
+        </div>
+        <h2>What would you like to do today?</h2>
+        <div class="home-actions"><button type="button" data-go="health"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6"/></svg><span><strong>My Health Information</strong><small>Conditions, allergies, results and vaccines</small></span></button>
+<button type="button" data-go="meds"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12l8-8a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8Z M8 8l8 8"/></svg><span><strong>My Medications</strong><small>Review requests and documented changes</small></span></button>
+<button type="button" data-go="share"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5H4v16h16v-5 M12 12L21 3 M13 3h8v8"/></svg><span><strong>Share My Information</strong><small>Create a QR code for your care team or pharmacy</small></span></button>
+<button type="button" data-go="transitions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4 M20 7l-4 4 M4 17l4-4"/></svg><span><strong>My Care Transitions</strong><small>Review transfers, referrals and follow-up care</small></span></button>
+<button type="button" data-go="emergency"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg><span><strong>Emergency Information</strong><small>Show allergies, recorded vital signs and medication requests</small></span></button>
+</div>
+        <div class="card">
+          <h2>My Health Overview</h2>
+          <div class="home-counts" id="overview"></div>
+          <p><strong>Allergies and reactions</strong><br><span id="home-allergy"></span></p>
+          <p class="patient-note">Counts reflect the available record. A zero means no entries were shown. Confirm missing information with your care team.</p>
+        </div>
+        <div class="home-footer"></div>
+      </div>
+      <div class="card" id="patient-panel" hidden></div>
+      <div class="card" id="stage-card">
+        <h2 tabindex="-1">My Care Transitions</h2>
+        <p class="patient-note">Choose a type of care and a stage to review. Changing the stage does not send a referral or confirm a discharge.</p>
+        <button type="button" class="btn-secondary" data-go="share">Share this stage</button>
+
         <div id="active-facility-label" class="badge-context"></div>
         <div class="care-selectors">
           <div>
@@ -1076,7 +1169,7 @@
         Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and current medications into an interoperable transfer packet.
       </div>
 
-      <div class="card">
+      <div id="person-card" class="card">
         <h2>Selected Patient</h2>
         <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient record...</div>
         <div id="patient-preferred-pharmacy-badge" class="badge-context" style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; margin-top: 8px;">
@@ -1097,7 +1190,7 @@
         <p id="safety-conditions" class="safety-value">Checking active Condition records...</p>
       </div>
 
-      <div class="card">
+      <div id="results-card" class="card">
         <h2>Recorded Vitals &amp; Results</h2>
         <p class="desc" id="vitals-phase-note">
           Showing encounter vitals and chronological diagnostic results for the active handoff stage.
@@ -1149,7 +1242,7 @@
       </div>
 
       <!-- OPTION A: TABBED CLINICAL CHART DRAWER (MEDICATIONS, PROBLEMS, IMMUNIZATIONS) -->
-      <div class="card">
+      <div id="chart-card" class="card">
         <h2>Care Transition Chart Details</h2>
         <p class="desc">
           Switch between medication requests, medical conditions, immunizations, and social history for the selected handoff stage.
@@ -1235,15 +1328,28 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>Clinical Summary &amp; Pharmacy Handoff</h2>
-        <p class="desc">
-          Generate two encrypted SMART Health Links. The clinical summary supports continuity of care, while the pharmacy handoff supports medication review and reconciliation.
-        </p>
-
+      <div id="sharing-card" class="card">
+        <h2 tabindex="-1">Share My Information</h2>
+        <label for="share-with">Who would you like to share with?</label>
+        <select id="share-with">
+          <option value="">Choose a recipient</option>
+          <option value="doctor">Doctor or specialist</option>
+          <option value="hospital">Hospital or emergency team</option>
+          <option value="rx">Pharmacy</option>
+          <option value="rehab">Rehabilitation or continuing care team</option>
+        </select>
+        <p class="patient-note" id="share-stage"></p>
+        <button type="button" class="btn-secondary" data-go="transitions">Review care transition</button>
+        <div id="share-review" hidden>
+          <h3 id="share-heading"></h3>
+          <p id="share-explain"></p>
+          <div id="share-check"></div>
+          <details id="packet-preview"><summary>Review the full record to be shared</summary><div id="packet-fields"></div></details>
+          <p class="patient-note">Use synthetic data only. Creating a code uploads one encrypted file. Anyone with the complete code or link may open it. The recipient is a label only. Nothing is sent directly to a provider or pharmacy.</p>
+        </div>
         <!-- Patient-Specific Local Pharmacy Destination Selector -->
         <div class="pharmacy-routing-box">
-          <h3>Pharmacy Selection for Medication Handoff</h3>
+          <h3>Choose a demo pharmacy</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
             Choose a simulated pharmacy for medication review. This does not send a prescription.
           </p>
@@ -1264,13 +1370,13 @@
         </div>
 
         <div class="btn-row">
-          <button id="btn-generate-shl" class="btn-primary" type="button">Generate Clinical &amp; Pharmacy Handoff QR Codes</button>
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate QR Code</button>
           <button id="btn-switch-patient" class="btn-secondary" type="button">Switch Patient</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s Tab Inactivity Logoff</button>
         </div>
         <p style="margin-top: 10px; font-size: 0.85rem; color: #475569;">
-          <strong>HIPAA Session Safeguard:</strong> Inactive sessions automatically log off and clear cached ePHI after 5 minutes.
+          The app signs out after five minutes of inactivity. Leaving this screen clears the displayed code but does not revoke a link you already shared.
         </p>
 
         <div id="shl-gen-status" class="shl-status-msg hidden"></div>
@@ -1279,7 +1385,7 @@
           <!-- QR + LINK 1: INTERNATIONAL PATIENT SUMMARY (IPS) -->
           <div class="shl-card">
             <div class="shl-card-header">
-              <span class="shl-card-title">1. International Patient Summary (IPS)</span>
+              <span class="shl-card-title">International Patient Summary (IPS)</span>
               <span class="shl-tag">Provider / EHR</span>
             </div>
             <div class="shl-body">
@@ -1302,7 +1408,7 @@
           <!-- QR + LINK 2: MEDICATION RECONCILIATION & PHARMACY HANDOFF -->
           <div class="shl-card rx-card">
             <div class="shl-card-header">
-              <span class="shl-card-title">2. Medication Reconciliation &amp; Pharmacy Handoff</span>
+              <span class="shl-card-title">Medication Reconciliation &amp; Pharmacy Handoff</span>
               <span class="shl-tag">Local Pharmacy</span>
             </div>
             <div class="shl-body">
@@ -1854,6 +1960,9 @@
         ["vaccines","Immunizations",vaccines],
         ["allergies","Allergies",[]]
       ];
+      if(patient && panel.id==="patient-panel" && summaryView.dataset.page==="meds"){
+        tabs.splice(2);tabs.shift();
+      }
       const section=node(panel,"section","","record-detail");
       const bar=node(section,"div","","record-nav");
       bar.setAttribute("role","group");bar.setAttribute("aria-label",patient?"My record":"Transport record");
@@ -1892,7 +2001,7 @@
               rows(fold,group,group===history);
             }
             node(body,"p","Word explanations are general. Ask your care team about unfamiliar terms or incorrect records.","record-foot");
-          } else node(body,"p","See Clinical Summary for the full problem list, including social and care notes.","record-foot");
+          } else node(body,"p","See My Health Information for clinical details and social history.","record-foot");
         } else {
           if(key==="meds")node(body,"p","Confirm current use with the care team. This list alone does not tell you which medicines to start, stop or change.");
           if(!list.length)node(body,"p",key==="meds"?"No active requests retrieved.":"No immunization entries retrieved.");
@@ -3056,12 +3165,144 @@
     };
     let selectedView = 0, stageIndex = 0;
     const currentStage = () => workflows[transitionPicker.value][stageIndex];
+        const ui=id=>document.getElementById(id);
+    const recipient=ui("share-with"),generate=ui("btn-generate-shl");
+    const homeFooter=summaryView.querySelector(".home-footer");
+    homeFooter.append(ui("btn-switch-patient"),ui("btn-switch-system"));
+    ui("workflow-details").append(ui("btn-test-timeout"));
+    summaryView.after(ui("workflow-details"));
+    const displaySource=()=>isLiveFhir?"SMART Health IT R4 sandbox · Synthetic record":"Mesa Valley Rural Health Clinic · Simulation";
+    function dashboard(){
+      ui("greeting").textContent="Welcome, "+currentPatientName;
+      ui("source-label").textContent="Connected to "+displaySource();
+      ui("home-stage").textContent=isLiveFhir?"Educational demo · Information may be incomplete.":"Viewing the "+(currentMode==="return"?"return":"initial")+" record. Change stages in My Care Transitions.";
+      ui("home-allergy").textContent=ui("safety-allergies").textContent;
+      const overview=ui("overview");overview.replaceChildren();
+      const allergies=isLiveFhir?currentLiveAllergies.filter(a=>recordStatus(a.verificationStatus)!=="entered-in-error").length:(window.activeMesaValleyPatient?.allergies?1:0);
+      const counts=[["Allergy entries",allergies||"Unknown"],...["meds","problems","immunizations"].map((name,i)=>[["Medication requests","Medical conditions","Immunizations"][i],ui("tab-btn-"+name).textContent.match(/\((\d+)\)/)?.[1]??"—"])];
+      for(const [label,n] of counts){
+        const slot=node(overview,"div","");
+        node(slot,"strong",String(n));node(slot,"span",label);
+      }
+    }
+    let reviewBundle=null,transitionReviewed=false;
+    function reviewShare(){
+      resetHandoffLinks();
+      reviewBundle=null;
+      const selected=recipient.value,rx=selected==="rx";
+      const card=ui("sharing-card");
+      card.querySelector(".pharmacy-routing-box").hidden=!rx;
+      ui("share-review").hidden=!selected;
+      generate.hidden=!selected;
+      generate.textContent=rx?"Generate Pharmacy QR Code":"Generate Clinical QR Code";
+      ui("packet-preview").open=false;
+      ui("packet-fields").replaceChildren();
+      ui("share-check").replaceChildren();
+      if(!selected)return;
+      ui("share-heading").textContent=rx?"Medication and allergy summary":"Clinical summary";
+      ui("share-explain").textContent=rx?"Includes patient details, recorded allergies and selected medication requests. This is not a prescription.":"All three clinical recipient options use the same summary. It may include historical conditions, social history, medications, allergies, results and immunizations.";
+      if(transitionReviewed)renderReadiness(ui("share-check"));
+      try{
+        reviewBundle=rx?buildPharmacyTransferBundle():buildFullIpsBundle();
+        const items=reviewBundle.entry.map(e=>e.resource);
+        const labels={Patient:"Patient details",AllergyIntolerance:"Allergy entries",Condition:"Conditions and other recorded history",Observation:"Measurements and results",MedicationRequest:"Medication requests",Immunization:"Immunization entries"};
+        const list=node(ui("packet-fields"),"ul","");
+        for(const [type,label] of Object.entries(labels)){
+          const entries=items.filter(r=>r.resourceType===type);
+          if(!entries.length)continue;
+          const li=node(list,"li",label+" ("+entries.length+")");
+          const lines=node(li,"ul","");
+          for(const r of entries){
+            const name=type==="Patient"?currentPatientName:type==="MedicationRequest"?getMedDisplayName(r):recordedName(r.code||r.vaccineCode);
+            node(lines,"li",[name,r.status||r.clinicalStatus?.coding?.[0]?.code].filter(Boolean).join(" · "));
+          }
+        }
+        const raw=node(ui("packet-fields"),"details","");
+        node(raw,"summary","Full FHIR data");node(raw,"pre",JSON.stringify(reviewBundle,null,2));
+      }catch{
+        reviewBundle=null;generate.hidden=true;
+        ui("share-explain").textContent="Unable to prepare this record. Reopen your record and try again.";
+      }
+    }
+    recipient.addEventListener("change",reviewShare);
+    for(const [el,event] of [[pharmacySelect,"change"],[customPharmacyInput,"input"]]){
+      el.addEventListener(event,()=>{if(summaryView.dataset.page==="share")reviewShare()});
+    }
+    function patientPage(page,option=""){
+      if(!["home","health","meds","share","transitions","emergency"].includes(page))return;
+      const panel=ui("patient-panel");
+      const previous=summaryView.dataset.page;
+      if(previous==="share" || page==="home"){
+        recipient.value="";reviewShare();
+      }
+      summaryView.dataset.page=page;
+      summaryView.classList.remove("expanded");
+      panel.replaceChildren();
+      panel.hidden=["home","transitions","share"].includes(page);
+      ui("record-name").textContent=currentPatientName;
+      ui("record-source").textContent=displaySource()+(isLiveFhir?"":" · "+(currentMode==="return"?"Return record":"Initial record"));
+      function action(text,handler){
+        const button=node(panel,"button",text,"btn-secondary");
+        button.type="button";button.onclick=handler;button.style.margin="12px 8px 0 0";return button;
+      }
+      if(page==="home"){dashboard();ui("workflow-details").open=false;}
+      if(page==="transitions"){transitionReviewed=true;setupCareViews();}
+      if(page==="share"){
+        recipient.value=option;
+        ui("share-stage").textContent=transitionReviewed?"Selected stage · "+currentStage()[0]+(isLiveFhir?". This sandbox uses one record for both stages.":". Simulated record."):(isLiveFhir?"Sharing the available sandbox record.":"Sharing the initial Mesa Valley simulation record.");
+        reviewShare();
+      }
+      if(!panel.hidden){
+        const title=node(panel,"h2",({health:"My Health Information",meds:"My Medications",emergency:"Emergency Information"})[page]);
+        title.tabIndex=-1;
+        if(page==="emergency"){
+          node(panel,"p","Date of birth · "+(currentPatientResource?.birthDate||"Unavailable"));
+          renderEmergency(panel,isLiveFhir,true);
+          action("Share clinical summary",()=>patientPage("share","hospital"));
+        }
+        if(page==="health"){
+          detailState.patient="conditions";
+          chartDetails(panel,true);
+          action("My Vital Signs & Results",()=>ui("results-card").scrollIntoView({block:"start"}));
+          const expand=tab=>{
+            summaryView.classList.add("expanded");setActiveChartTab(tab);
+            ui("chart-card").scrollIntoView({block:"start"});
+          };
+          action("My Social History & Needs",()=>expand("social"));
+          action("View Clinical Details",()=>expand("problems"));
+          action("Share My Information",()=>patientPage("share"));
+        }
+        if(page==="meds"){
+          node(panel,"p","Check your current medications with your care team. A request alone does not confirm what you take.","patient-note");
+          node(panel,"strong","Allergies and reactions");
+          node(panel,"p",ui("safety-allergies").textContent);
+          detailState.patient="meds";
+          chartDetails(panel,true);
+          node(panel,"h3","Pharmacy review");
+          node(panel,"p","Demo pharmacy · "+getSelectedPharmacyName());
+          node(panel,"p","If a prescription has not arrived, contact the prescribing team. Sharing a record does not send a prescription.");
+          action("Share Medication Information",()=>patientPage("share","rx"));
+        }
+      }
+      if(!summaryView.classList.contains("hidden")){
+        const target=page==="home"?ui("greeting"):page==="transitions"?ui("stage-card").querySelector("h2"):page==="share"?ui("sharing-card").querySelector("h2"):panel.querySelector("h2");
+        target.focus({preventScroll:true});window.scrollTo(0,0);
+      }
+    }
+    summaryView.addEventListener("click",event=>{
+      const button=event.target.closest("[data-go]");
+      if(button)patientPage(button.dataset.go);
+    });
+
     function beginCareRecord() {
+      transitionReviewed=false;
       transitionPicker.value = "emergency";
       selectedView = 0;
       detailState.patient = detailState.transport = "conditions";
       customPharmacyInput.value = "";
       updateDirectionUI("outbound");
+      patientPage("home");
+      window.scrollTo(0,0);
     }
     transitionPicker.addEventListener("change", () => {
       if (selectedView === 1) selectedView = 0;
@@ -3111,7 +3352,7 @@
       const box=document.createElement("details");
       box.className="handoff-check";
       const head=document.createElement("summary");
-      head.textContent="Handoff readiness · "+rows.filter(r=>r.review).length+" items to review";
+      head.textContent="Information to review · "+rows.filter(r=>r.review).length+" items to review";
       box.appendChild(head);
       const note=document.createElement("p");
       note.textContent="Documentation check only. The one-year flag is a demo reminder. Newer results may also be outdated. This does not determine medical clearance or confirm delivery.";
@@ -3180,7 +3421,7 @@
     // Powered by ChartStride
     // ==========================================
 
-    function renderEmergency(panel,live) {
+    function renderEmergency(panel,live,direct=false) {
       const put = (parent,tag,text,css="") => {
         const el=document.createElement(tag);
         el.textContent=text;
@@ -3190,7 +3431,7 @@
       };
       const read=id=>document.getElementById(id).textContent;
       const heading="margin:16px 0 6px;color:#073A69;font-size:1.04rem";
-      put(panel,"h3",transitionPicker.value==="emergency"?"Emergency / EMT · " + currentStage()[0]:"Transport information",heading);
+      if(!direct)put(panel,"h3",transitionPicker.value==="emergency"?"Emergency / EMT · " + currentStage()[0]:"Transport information",heading);
       put(panel,"p",live?"Sandbox record • Readings rounded for display. Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
       const alert=put(panel,"div","","padding:14px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:6px");
       put(alert,"strong","Allergies and reactions");
@@ -3204,7 +3445,7 @@
         put(card,"small",read("vital-"+key+"-date"));
       }
       chartDetails(panel,false);
-      put(panel,"p","Select Clinical Summary for the chart, sharing options or patient switching.");
+
     }
 
     function setupCareViews() {
@@ -3230,7 +3471,7 @@
 
       box.innerHTML = `
         <h2 style="color:#073A69;">
-          Choose Your View
+          Review this stage
         </h2>
 
         <p style="color:#52606D; font-size:0.9rem;">
@@ -3396,8 +3637,7 @@
         }
 
         add("p",
-          "Select Clinical Summary to access sharing " +
-          "options or switch patients."
+          "Use Share this stage to review what will be shared."
         );
 
       }
@@ -4080,7 +4320,7 @@
           type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
           subject: { reference: patientEntry.fullUrl },
           date: nowIso,
-          title: `International Patient Summary (${currentStage()[0]})`,
+          title: transitionReviewed ? `International Patient Summary (${currentStage()[0]})` : "International Patient Summary",
           author: [{ display: "My Care Guide" }],
           section: [
             makeSection("Problems", "11450-4", problemEntries),
@@ -4128,7 +4368,7 @@
         type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
         subject: { reference: patientEntry.fullUrl },
         date: nowIso,
-        title: `International Patient Summary (${currentStage()[0]})`,
+        title: transitionReviewed ? `International Patient Summary (${currentStage()[0]})` : "International Patient Summary",
         author: [{ display: "My Care Guide" }],
         section: [
           makeSection("Problems", "11450-4", problemEntries),
@@ -4298,138 +4538,42 @@
 
       return `https://viewer.tcpdev.org/shlink.html#${shlink}`;
     }
-    async function generateDualSmartHealthLinks() {
+    async function generateSelectedLink(){
+      if(!recipient.value || !reviewBundle || generate.disabled)return;
       resetHandoffLinks();
-      const version = shareVersion;
-      
-      // Reset document generation stages
-      updateHL7Step("assemble", "waiting");
-      updateHL7Step("encrypt", "waiting");
-      updateHL7Step("upload", "waiting");
-      updateHL7Step("share", "waiting");
-      
-      const btn = document.getElementById("btn-generate-shl");
-      const statusEl = document.getElementById("shl-gen-status");
-      const shlBox = document.getElementById("shl-output");
-      const summaryQrContainer = document.getElementById("qrcode-summary");
-      const rxQrContainer = document.getElementById("qrcode-rx");
-
-      btn.disabled = true;
-      btn.textContent = "Encrypting & Hosting on SHL Server...";
-      statusEl.classList.remove("hidden");
-      statusEl.textContent = "Encrypting clinical summary and pharmacy handoff documents...";
-
-      try {
-        const directionLabel = currentStage()[0];
-        const targetPharmacy = getSelectedPharmacyName();
-        const pharmacyShortName = targetPharmacy.split("—")[0].trim();
-        const actionableOrders = getActionablePharmacyOrders();
-        const activeFillCount = actionableOrders.filter(o => o.status === "active").length;
-        const stopCount = actionableOrders.filter(o => o.status === "stopped").length;
-
-        // ==========================================
-        // HL7 Step 2 - Assemble IPS Document Bundle
-        // ==========================================
-
-        updateHL7Step("assemble", "processing");
-
-        let ipsBundle;
-
-        try {
-
-          // Build the International Patient Summary
-          ipsBundle = buildFullIpsBundle();
-
-          // Verify basic FHIR document structure
-          if (
-            ipsBundle?.resourceType !== "Bundle" ||
-            ipsBundle.type !== "document" ||
-            !Array.isArray(ipsBundle.entry) ||
-            ipsBundle.entry[0]?.resource?.resourceType !== "Composition"
-          ) {
-            throw new Error("Invalid IPS document structure.");
-          }
-
-          // Document assembled successfully
-          updateHL7Step("assemble", "complete");
-
-        } catch (err) {
-
-          // Document assembly unsuccessful
-          updateHL7Step("assemble", "failed");
-          throw err;
+      const version=shareVersion, rx=recipient.value==="rx", packet=reviewBundle;
+      const status=ui("shl-gen-status"), output=ui("shl-output");
+      generate.disabled=true;
+      for(const stage of ["assemble","encrypt","upload","share"])updateHL7Step(stage,"waiting");
+      status.classList.remove("hidden");
+      status.textContent="Preparing your encrypted link…";
+      try{
+        if(packet.type!=="document" || packet.entry?.[0]?.resource?.resourceType!=="Composition")throw new Error("Invalid document");
+        updateHL7Step("assemble","complete");
+        const link=await hostOnVaxxLink(packet,rx?"Medication summary":"Clinical summary",true);
+        if(version!==shareVersion)return;
+        const key=rx?"rx":"ips";
+        output.querySelector(".rx-card").hidden=!rx;
+        output.querySelector(".shl-card:not(.rx-card)").hidden=rx;
+        new QRCode(ui(rx?"qrcode-rx":"qrcode-summary"),{text:link,width:160,height:160,correctLevel:QRCode.CorrectLevel.L});
+        ui("link-open-"+key).href=link;
+        ui("shl-"+key+"-string").textContent=link;
+        if(rx){
+          currentRxViewerUrl=link;
+          ui("rx-qr-desc").textContent="Medication review only. No prescription was sent.";
+          ui("shl-rx-meta").textContent="Demo selection · "+getSelectedPharmacyName();
+        }else{
+          currentSummaryViewerUrl=link;
+          ui("shl-summary-meta").textContent="Open the viewer to check the shared summary.";
         }
-
-        // Build the separate pharmacy transfer packet
-        const rxBundle = buildPharmacyTransferBundle();
-        
-          const summaryUrl = await hostOnVaxxLink(
-          ipsBundle,
-          `International Patient Summary — ${currentPatientName} (${directionLabel})`,
-          true
-        );
-
-        const rxUrl = await hostOnVaxxLink(
-          rxBundle,
-          `Medication Summary — Pharmacy Handoff`
-        );
-
-        if (version !== shareVersion) return;
-        currentSummaryViewerUrl = summaryUrl;
-        currentRxViewerUrl = rxUrl;
-        updateHL7Step("share", "processing");
-        
-        summaryQrContainer.innerHTML = "";
-        new QRCode(summaryQrContainer, {
-          text: currentSummaryViewerUrl,
-          width: 160,
-          height: 160,
-          correctLevel: QRCode.CorrectLevel.L
-        });
-        document.getElementById("link-open-ips").href = currentSummaryViewerUrl;
-        document.getElementById("shl-ips-string").textContent = currentSummaryViewerUrl;
-        document.getElementById("shl-summary-meta").textContent = "Available clinical summary for receiving EHR/clinician • Scan QR or click link";
-
-        rxQrContainer.innerHTML = "";
-        new QRCode(rxQrContainer, {
-          text: currentRxViewerUrl,
-          width: 160,
-          height: 160,
-          correctLevel: QRCode.CorrectLevel.L
-        });
-        document.getElementById("link-open-rx").href = currentRxViewerUrl;
-        document.getElementById("shl-rx-string").textContent = currentRxViewerUrl;
-        document.getElementById("rx-qr-desc").textContent =
-          `Selected pharmacy: ${pharmacyShortName}. Review documented medication requests and available allergy information. If a prescription has not been received, contact the prescribing provider for verification.`;
-
-        document.getElementById("shl-rx-meta").textContent =
-          "Medication Reconciliation & Pharmacy Handoff | For clinical review and prescription verification support. Does not authorize dispensing.";
-
-        statusEl.classList.add("hidden");
-        shlBox.classList.remove("hidden");
-       
-        // QR codes and viewer links are ready
-        updateHL7Step("share", "complete");
-        
-      } catch (err) {
-        
-         if(version !== shareVersion) return;
-         // Mark sharing as failed if generation
-        // encountered an error after IPS upload
-        const uploadStep = document.getElementById("step-upload");
-
-        if (uploadStep?.classList.contains("complete")) {
-          updateHL7Step("share", "failed");
-        }
-        
-        console.error("SHL generation error:", err);
-        statusEl.textContent = `⚠️ ${err.message || String(err)}`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Generate Clinical & Pharmacy Handoff QR Codes";
-      }
+        status.classList.add("hidden");output.classList.remove("hidden");
+        updateHL7Step("share","complete");output.scrollIntoView({block:"nearest"});
+      }catch(e){
+        if(version!==shareVersion)return;
+        updateHL7Step("share","failed");
+        status.textContent="The code could not be displayed. Check your connection and try again.";
+      }finally{generate.disabled=false}
     }
-
     // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
@@ -4473,7 +4617,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Name-Only Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
+          statusDiv.textContent = "✅ The FHIR server responded. Sign in to check access to a record.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -4485,7 +4629,7 @@
     btnOutbound.addEventListener("click", () => updateDirectionUI("outbound"));
     btnReturn.addEventListener("click", () => updateDirectionUI("return"));
 
-    document.getElementById("btn-generate-shl").addEventListener("click", generateDualSmartHealthLinks);
+    document.getElementById("btn-generate-shl").addEventListener("click", generateSelectedLink);
 
     document.getElementById("btn-copy-summary-shl").addEventListener("click", () => {
       if (!currentSummaryViewerUrl) return;

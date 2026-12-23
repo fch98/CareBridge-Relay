@@ -946,6 +946,21 @@
 #share-check{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #share-check span{padding:8px 12px;border-radius:7px;background:#eaf5f6;color:#134761}
 #share-with{display:none!important}
+
+#launch-view .entry-action{box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:17px 19px;margin:12px 0;border:1px solid #89c4bd;background:#effaf8;color:#075c55;border-radius:12px;cursor:pointer;font:inherit;white-space:normal}
+#launch-view #btn-signin{background:#094e7d;color:white;border-color:#094e7d}
+#launch-view .entry-action:hover{filter:brightness(.94)}
+#launch-view .entry-action:focus-visible{outline:3px solid #bc6700;outline-offset:3px}
+.entry-action small{display:block;margin-top:5px;font-size:.91rem;line-height:1.45}
+.entry-action span:last-child{font-size:1.55rem}
+.sample-note,#login-progress{font-size:.92rem;line-height:1.5;color:#345364}
+
+.ask{padding:12px;background:#f4faf9}
+.ask input[type=text]{box-sizing:border-box;display:block;margin:8px 0;width:100%;height:auto;padding:12px;border:1px solid #719eaa;border-radius:7px;font:inherit}
+.journeyBox .ask button{margin:4px 6px 4px 0}
+.ask label{padding:8px 0}
+.ask .personal{border-bottom:1px solid #ccdeda;padding-bottom:8px;margin-bottom:10px}
+#reply-demo{padding:14px;border-left:4px solid teal;background:#e7f7f4;margin:12px 0}
 </style>
 </head>
 <body>
@@ -979,14 +994,11 @@
                         font-size: 0.95rem;
                         font-weight: 600;">
 
-            FHIR Interoperability Workflow
-            <span style="font-size: 0.82rem;
-                         font-weight: 400;
-                         color: #526173;">
-                — View technical details
-            </span>
-
+            Technical Information &amp; Interoperability Workflow
         </summary>
+        <p class="helper-note">SMART on FHIR R4 sandbox · International Patient Summary (IPS) · SMART Health Links. Mesa Valley is a local simulation.</p>
+        <button id="btn-health-check" class="link-btn" type="button">System health check</button>
+        <div id="health-status" role="status" class="health-status"></div>
     <div class="hl7-progress" id="hl7-progress"
          role="group" aria-label="HL7 workflow progress"
          aria-live="polite">
@@ -1035,36 +1047,13 @@
 
     <!-- VIEW 1: HEALTH SYSTEM / SANDBOX LAUNCH SCREEN -->
     <section id="launch-view" class="card">
-      <h2>Access My Care Guide</h2>
-      <p class="desc">
-        Choose Mesa Valley for a guided simulation or the Regional SMART on FHIR R4 Sandbox for patient sign-in. All records are synthetic.
-      </p>
-
-      <label for="facility-select">Select Health Information Source</label>
-      <select id="facility-select">
-        <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
-          Mesa Valley Rural Health Clinic (athenahealth FHIR)
-        </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
-          Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
-        </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
-          Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
-        </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
-          Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
-        </option>
-      </select>
-      <div class="helper-note">
-        Supports HL7 FHIR R4, International Patient Summary (IPS), and SMART Health Links. Automatic sign-out after 5 minutes of inactivity.
-      </div>
-
-      <div class="btn-row">
-        <button id="btn-signin" class="btn-primary">Sign in to Patient Records</button>
-        <button id="btn-health-check" class="link-btn" type="button">System health check</button>
-      </div>
-
-      <div id="health-status" class="health-status"></div>
+      <h2>Welcome to My Care Guide</h2>
+      <p class="desc">Review your health information, understand your medicines and share records with your care team.</p>
+      <p class="sample-note">This prototype uses sample records only. Neither option accesses your personal medical records.</p>
+      <button id="btn-signin" type="button" class="entry-action"><span><strong>Connect to My Health Records</strong><small>Sign in to the test health system to open a sample record.</small></span><span aria-hidden="true">→</span></button>
+      <button id="btn-demo" type="button" class="entry-action"><span><strong>Try a Demo</strong><small>Explore Robert Miller’s care at Mesa Valley. No sign-in needed.</small></span><span aria-hidden="true">→</span></button>
+      <div id="login-progress" role="status"></div>
+      <p class="helper-note">For your privacy, you’ll be signed out after five minutes of inactivity.</p>
     </section>
 
     <!-- VIEW 1B: UNIFIED SMART ON FHIR GATEWAY (ALL HEALTH SYSTEMS) -->
@@ -1132,7 +1121,7 @@
         <button type="button" class="btn-secondary" id="urgent" data-go="emergency">Emergency Information</button>
       </nav>
       <div id="record-context"><strong id="record-name"></strong><div id="record-source"></div></div>
-      <div id="patient-home">
+      <div id="reply-demo" role="status" hidden></div><div id="patient-home">
         <div class="home-greeting">
           <h2 id="greeting" tabindex="-1"></h2>
           <div id="source-label"></div>
@@ -1360,7 +1349,11 @@
           <option value="rehab">Rehabilitation or continuing care team</option>
         </select>
         <p class="patient-note" id="share-stage"></p>
-        <div id="share-review" hidden>
+        <div id="rx-purpose" hidden><label for="rx-scope">What do you need help with?</label>
+<select id="rx-scope"><option value="review">Review all requests in this handoff</option><option value="one">Help with a missing prescription</option></select>
+<div id="rx-pick" hidden><label for="rx-item">Which request is missing?</label><select id="rx-item"></select>
+<p class="patient-note">Only this request, patient details and recorded allergies will be shared. Other requests are excluded. The selected request may mention earlier doses.</p></div></div>
+<div id="share-review" hidden>
           <h3 id="share-heading"></h3>
           <p id="share-explain"></p>
           <div id="share-check"></div>
@@ -1414,6 +1407,7 @@
                 <p>Available clinical record for review. Confirm current medications and missing information with the care team.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
+                  <a id="clinical-demo" target="_blank" rel="noopener noreferrer">Open Clinical Portal · Demo ↗</a><br>
                   <a id="link-open-ips" href="#" target="_blank" rel="noopener noreferrer">Open IPS in SMART Health Link Viewer ↗</a>
                 </div>
                 <code id="shl-ips-string" class="shl-raw-code"></code>
@@ -1456,7 +1450,7 @@
     const launchView = document.getElementById("launch-view");
     const ehrGatewayPortal = document.getElementById("ehr-gateway-portal");
     const summaryView = document.getElementById("summary-view");
-    const facilitySelect = document.getElementById("facility-select");
+    const sandboxIssuer = "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
     const pharmacySelect = document.getElementById("pharmacy-select");
     const customPharmacyWrap = document.getElementById("custom-pharmacy-wrap");
     const customPharmacyInput = document.getElementById("custom-pharmacy-input");
@@ -2453,7 +2447,7 @@
             returnPharmacyOrders: [
               {
                 status: "active",
-                med: "Furosemide 40 mg Oral Tablet (New Discharge Dose — Fill Immediately)",
+                med: "Furosemide 40 mg Oral Tablet (New Discharge Dose)",
                 sig: "Take 1 tablet (40 mg) by mouth every morning (Doubled from 20 mg at Urban Cardiology Hub)",
                 qty: 30,
                 unit: "tablets",
@@ -2727,6 +2721,7 @@
     let activeTimeoutDurationMs = HIPAA_TIMEOUT_MS;
 
     function executeHipaaLogoff(reasonMessage) {
+      personal.clear();answers.clear();endDemo();ui("patient-panel").replaceChildren();
       document.getElementById("technical-bundle")?.remove();
       if (inactivityTimeoutId) {
         clearTimeout(inactivityTimeoutId);
@@ -2819,11 +2814,30 @@
       return currentMode === "outbound" ? reconciled.outboundOrders : reconciled.returnOrders;
     }
 
+    function selectedOrders(){
+      const all=getActionablePharmacyOrders()||[];
+      if(ui("rx-scope").value!=="one")return all;
+      return all.filter((o,i)=>String(i)===ui("rx-item").value&&o.status==="active"&&!o.sourceResource?.doNotPerform);
+    }
+    function resetScope(){
+      ui("rx-scope").value="review";ui("rx-item").replaceChildren();
+      ui("rx-pick").hidden=true;
+    }
+    ui("rx-scope").onchange=()=>{
+      const one=ui("rx-scope").value==="one",pick=ui("rx-item");
+      ui("rx-pick").hidden=!one;pick.replaceChildren();
+      node(pick,"option","Choose a request").value="";
+      if(one)(getActionablePharmacyOrders()||[]).forEach((o,i)=>{
+        if(o.status==="active"&&!o.sourceResource?.doNotPerform)node(pick,"option",[o.med,o.sourceResource?.authoredOn?.slice(0,10),"Request "+(i+1)].filter(Boolean).join(" · ")).value=String(i);
+      });
+      reviewShare();
+    };
+    ui("rx-item").onchange=()=>reviewShare();
     function updatePharmacyPreviewList() {
       const list = document.getElementById("rx-transfer-preview");
       if (!list) return;
 
-      const orders = getActionablePharmacyOrders() || [];
+      const orders = selectedOrders();
       list.replaceChildren();
 
       if (!orders.length) {
@@ -3192,7 +3206,7 @@
       document.getElementById("shl-output").classList.add("hidden");
       document.getElementById("shl-gen-status").classList.add("hidden");
       for (const id of ["qrcode-summary","qrcode-rx","shl-summary-string","shl-ips-string","shl-rx-string"]) document.getElementById(id)?.replaceChildren();
-      for (const id of ["link-open-ips","link-open-rx","rx-standard"]) document.getElementById(id)?.removeAttribute("href");
+      for (const id of ["clinical-demo","link-open-ips","link-open-rx","rx-standard"]) document.getElementById(id)?.removeAttribute("href");
     }
     pharmacySelect.addEventListener("change",resetHandoffLinks);
     customPharmacyInput.addEventListener("input",resetHandoffLinks);
@@ -3213,7 +3227,7 @@
     };
     let selectedView = 0, stageIndex = 0;
     const currentStage = () => workflows[transitionPicker.value][stageIndex];
-        const ui=id=>document.getElementById(id);
+        function ui(id){return document.getElementById(id)}
     const recipient=ui("share-with"),generate=ui("btn-generate-shl");
     const homeFooter=summaryView.querySelector(".home-footer");
     homeFooter.append(ui("btn-switch-patient"),ui("btn-switch-system"));
@@ -3243,9 +3257,54 @@
     }
     let reviewBundle=null,transitionReviewed=false;
     
-    const answers=new Set();
+    const answers=new Set(),personal=new Map();
+    let replyChannel;
+    function endDemo(){
+      replyChannel?.close();replyChannel=null;
+      ui("reply-demo").hidden=true;ui("reply-demo").textContent="";
+    }
+    function listenDemo(id){
+      endDemo();
+      if(!window.BroadcastChannel||!id)return;
+      const channel=replyChannel=new BroadcastChannel("guide-demo-"+id);
+      channel.onmessage=e=>{
+        if(channel!==replyChannel||e.data!=="reviewed")return;
+        const box=ui("reply-demo");box.hidden=false;
+        box.textContent="Demo · The clinician marked your summary as reviewed. This does not confirm an EHR import.";
+        channel.postMessage("shown");
+      };
+    }
+    function ownQuestions(box,key){
+      const host=node(box,"div","","ask"),rows=node(host,"div","");
+      if(!personal.has(key))personal.set(key,[]);
+      const entries=personal.get(key);
+      const form=node(host,"form",""),field=node(form,"input","");
+      field.type="text";field.maxLength=240;field.required=true;field.autocomplete="off";
+      field.placeholder="What would you like to ask?";field.setAttribute("aria-label","My question · "+key);
+      const save=node(form,"button","Add my question","btn-secondary");save.type="submit";
+      const note=node(form,"small","");note.setAttribute("role","status");
+      let editing=null;
+      function render(){
+        rows.replaceChildren();
+        for(const item of entries){
+          const row=node(rows,"div","","personal"),lab=node(row,"label",""),tick=node(lab,"input","");
+          tick.type="checkbox";tick.checked=item.done;tick.onchange=()=>item.done=tick.checked;
+          node(lab,"span",item.text);
+          const edit=node(row,"button","Edit","btn-secondary"),remove=node(row,"button","Remove","btn-secondary");
+          edit.type=remove.type="button";
+          edit.onclick=()=>{field.value=item.text;editing=item;save.textContent="Save changes";field.focus()};
+          remove.onclick=()=>{entries.splice(entries.indexOf(item),1);if(editing===item)reset();render();note.textContent="Question removed.";field.focus()};
+        }
+      }
+      function reset(){field.value="";editing=null;save.textContent="Add my question"}
+      form.onsubmit=e=>{
+        e.preventDefault();const text=field.value.trim();if(!text)return;
+        if(editing){editing.text=text;editing.done=false}else entries.push({text,done:false});
+        reset();render();field.focus();note.textContent="Saved for this session.";
+      };render();
+    }
     function showJourney(panel){
-      node(panel,"p","Open any section and check off questions as you go. Checks clear when you leave this patient’s session.","patient-note");
+      node(panel,"p","Open any section and check off questions as you go. Add your own questions using sample information only. They stay in this tab, are excluded from both QR codes and clear when you switch patients, reload or sign out.","patient-note");
       const sections=[
         ["I’m going to another hospital",["Why am I being transferred?","Where am I going and who will meet me?","Which records has the next team received?","Who can update my family?"],"Share with my care team","share","doctor"],
         ["I’ve arrived at the hospital",["Do you have my records and recent test results?","Can we review my allergies and medicines together?","What happens next and who can answer my questions?"],"Show my health information","health"],
@@ -3261,6 +3320,7 @@
           check.onchange=()=>check.checked?answers.add(q):answers.delete(q);
           node(row,"span",q);
         }
+        ownQuestions(box,heading);
         const b=node(box,"button",label,"btn-secondary");b.type="button";b.onclick=()=>patientPage(page,choice);
       }
     }
@@ -3274,6 +3334,8 @@
       ui("technical-bundle")?.remove();
       reviewBundle=null;
       const selected=recipient.value,rx=selected==="rx";
+      ui("rx-purpose").hidden=!rx;
+      if(!rx)resetScope();else updatePharmacyPreviewList();
       const card=ui("sharing-card");
       card.querySelector(".pharmacy-routing-box").hidden=!rx;
       ui("share-review").hidden=!selected;
@@ -3308,7 +3370,7 @@
         }
         if(rx&&!items.some(r=>r.resourceType==="MedicationRequest")){
           generate.hidden=true;reviewBundle=null;
-          ui("share-explain").textContent="No medication requests are available for pharmacy review. No pharmacy code can be generated.";
+          ui("share-explain").textContent=ui("rx-scope").value==="one"&&ui("rx-item").children.length>1?"Choose one request above to continue.":"No medication requests are available for pharmacy review. No pharmacy code can be generated.";
           return;
         }
         const raw=node(ui("workflow-details"),"details","");
@@ -3379,7 +3441,7 @@
     });
 
     function beginCareRecord() {
-      answers.clear();demo.open=false;
+      answers.clear();personal.clear();endDemo();resetScope();demo.open=false;
       transitionReviewed=false;
       transitionPicker.value = "emergency";
       selectedView = 0;
@@ -4002,7 +4064,7 @@
     function buildPharmacyTransferBundle() {
       const nowIso = new Date().toISOString();
       const targetPharmacy = getSelectedPharmacyName();
-      const orders = getActionablePharmacyOrders();
+      const orders = selectedOrders();
       const patientEntry = wrapEntry({ ...currentPatientResource });
 
       let allergyEntries = [];
@@ -4543,7 +4605,9 @@
           ui("shl-rx-meta").textContent="Demo selection · "+getSelectedPharmacyName();
         }else{
           currentSummaryViewerUrl=link;
-          ui("shl-summary-meta").textContent="Open the viewer to check the shared summary.";
+          ui("clinical-demo").href=new URL("clinical.html"+new URL(link).hash,location.href).href;
+          listenDemo(packet.identifier.value);
+          ui("shl-summary-meta").textContent="QR opens the standard IPS viewer. For a demo reply, open the clinical portal in this browser and keep this tab open.";
         }
         status.classList.add("hidden");output.classList.remove("hidden");
         updateHL7Step("share","complete");output.scrollIntoView({block:"nearest"});
@@ -4554,45 +4618,37 @@
       }finally{generate.disabled=false}
     }
     // Event Listeners
-    document.getElementById("btn-signin").addEventListener("click", () => {
-      const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
-      const facilityName = selectedOption.getAttribute("data-name");
-      const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
-      const rawIss = facilitySelect.value;
-      sessionStorage.setItem("selectedFacility", facilityName);
-
-      if (rawIss === "mesa_valley_custom") {
-        openUnifiedGateway(networkKey, rawIss, facilityName);
-        return;
-      }
-
-      const statusDiv = document.getElementById("health-status");
-      if (statusDiv) {
-        statusDiv.style.display = "block";
-        statusDiv.textContent =
-          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
-      }
-
-      const smartIss = rawIss.includes("/sim/")
-        ? rawIss
-        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
-
-      FHIR.oauth2.authorize({
-        iss: smartIss,
+    ui("btn-demo").addEventListener("click",()=>{
+      openUnifiedGateway("mesa_valley","mesa_valley_custom","Mesa Valley Rural Health Clinic");
+      selectedDoctorKey="dr_jenkins";
+      const practice=mesaValleyRoster[selectedDoctorKey];
+      selectedDoctorName=practice.doctorName;
+      currentDirectoryPatients=[];
+      ui("workflow-details").open=false;
+      loadMesaValleyPatient(practice.patients.find(p=>p.id==="mv-pat-robert-miller"));
+    });
+    ui("btn-signin").addEventListener("click",async ()=>{
+      const status=ui("login-progress");
+      status.textContent="Opening the test health system for sign-in…";
+      try {
+        sessionStorage.setItem("selectedFacility","Regional SMART on FHIR R4 Sandbox");
+        await FHIR.oauth2.authorize({
+        iss: sandboxIssuer,
         clientId: "chartstride_my_care_guide",
         scope:
           "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read",
         redirectUri: window.location.origin + window.location.pathname
-      });
+        });
+      } catch {
+        status.textContent="Sign-in could not start. Check your connection and try again, or choose Try a Demo.";
+      }
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
       const statusDiv = document.getElementById("health-status");
       statusDiv.style.display = "block";
       statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
-      const checkUrl = facilitySelect.value === "mesa_valley_custom"
-        ? "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir/metadata"
-        : `${facilitySelect.value}/metadata`;
+      const checkUrl = sandboxIssuer + "/metadata";
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
@@ -4628,6 +4684,7 @@
       });
     });
     document.getElementById("btn-switch-patient").addEventListener("click", async () => {
+      endDemo();personal.clear();answers.clear();ui("patient-panel").replaceChildren();
       // Clear previously generated QR output so stale QRs aren't shown for the next patient
       resetHandoffLinks();
       const shlBox = document.getElementById("shl-output");
@@ -4680,7 +4737,7 @@
     const cameBackFromSmartAuth =
       authParams.has("code") || authParams.has("state") || authParams.has("error");
 
-    if (!urlParams.has("error")) {
+    if (!urlParams.has("error") && window.FHIR?.oauth2) {
       FHIR.oauth2.ready()
         .then(client => loadLiveFhirData(client))
         .catch(err => {

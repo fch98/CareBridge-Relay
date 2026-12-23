@@ -1,14 +1,24 @@
 # My Care Guide | Powered by ChartStride
 
-[Open the app](https://fch98.github.io/CareBridge-Relay/) · [GitHub repository](https://github.com/fch98/CareBridge-Relay) · [Application source](./index.html)
+[Open the app](https://fch98.github.io/My-Care-Guide/) · [GitHub repository](https://github.com/fch98/My-Care-Guide) · [Application source](./index.html)
 
 My Care Guide helps a patient carry a clinical summary and a separate medication record between care settings. The app supports emergency transfers, specialist referrals, hospital discharge and continuing care. A reviewer can compare what the hospital sees with what the pharmacy receives.
 
 **Educational prototype. Use synthetic records only.** No referral, prescription or appointment is sent. A screen selection does not establish that an encounter occurred.
 
+## Pharmacy demonstration
+
+Open the [pharmacy portal](./pharmacy.html) and select **Try Robert Miller’s demo** for an offline rehearsal. This sample comes from the simulated discharge handoff.
+
+For a live link test, start in the patient app with Robert Miller. Select **My Care Transitions → Return & Follow-Up → Share this stage → Pharmacy → Generate Pharmacy QR Code**. Scan with a phone camera or select **Open Pharmacy Portal**. The portal can also accept a pasted pharmacy link or a synthetic pharmacy Bundle JSON file. **Open in standard viewer** provides a second way to check the document.
+
+Confirm the 40 mg active and 20 mg stopped entries. Only eligible active requests can enter the missing-prescription exercise. Step through verification, simulated resend, receipt, review and pickup. The final message is a preview. This page has no connection to a dispensing system or prescriber. The scenario is fictional and does not establish whether a real prescription arrived.
+
+The portal accepts the app’s single-file encrypted pharmacy links on api.vaxx.link. It uses browser Web Crypto to read the document. Use HTTPS for shared links. Anyone holding the full link may access the summary. Use only synthetic data. Clearing the page or timing out after five minutes does not revoke a link.
+
 ## Launch instructions
 
-Start at **[the repository’s published home page](https://fch98.github.io/CareBridge-Relay/)** in a browser with JavaScript enabled. The entry page is `index.html`. No manual patient ID or launcher configuration is needed.
+Start at **[the repository’s published home page](https://fch98.github.io/My-Care-Guide/)** in a browser with JavaScript enabled. The entry page is `index.html`. No manual patient ID or launcher configuration is needed.
 
 ### Test the SMART on FHIR connection
 
@@ -93,7 +103,7 @@ The five initial searches use `client.request()`. The app reads the returned ent
 | Launch | Patient standalone using the SMART Health IT R4 simulator |
 | Issuer (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir` |
 | Client ID | `chartstride_my_care_guide` |
-| Redirect | Current origin and pathname. Starting at the home page returns to `https://fch98.github.io/CareBridge-Relay/` |
+| Redirect | Current origin and pathname. Starting at the home page returns to `https://fch98.github.io/My-Care-Guide/` |
 | Library | [FHIR JavaScript client](https://github.com/smart-on-fhir/client-js) loaded from jsDelivr without a pinned version |
 | Context and identity | `launch/patient` requests patient context. `openid fhirUser` requests identity information. |
 | Requested patient reads | `patient/Patient.read`, `patient/Observation.read`, `patient/AllergyIntolerance.read`, `patient/MedicationRequest.read`, `patient/Condition.read`, `patient/Immunization.read` |
@@ -169,6 +179,7 @@ The pharmacy bundle intentionally contains a narrower list in this scenario. Ope
 
 | File | Purpose |
 |---|---|
+| [pharmacy.html](./pharmacy.html) | Pharmacy review and simulated missing-prescription exercise |
 | [index.html](./index.html) | Home page, SMART sign-in, simulation, chart views, bundle generation and sharing |
 | [README.md](./README.md) | Launch guide and reviewer checks |
 

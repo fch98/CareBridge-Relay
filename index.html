@@ -961,6 +961,17 @@
 .ask label{padding:8px 0}
 .ask .personal{border-bottom:1px solid #ccdeda;padding-bottom:8px;margin-bottom:10px}
 #reply-demo{padding:14px;border-left:4px solid teal;background:#e7f7f4;margin:12px 0}
+
+.idTitle{display:block;font-size:1.3rem;margin-bottom:5px}
+#patient-panel h4{margin:14px 0 4px}
+.idPersonal{margin-top:14px;background:white;color:#104f55;border-radius:8px;padding:12px;line-height:1.65}
+.idEditor{margin:14px 0;border:1px solid #bbd7da;border-radius:10px;padding:14px}
+.idEditor summary{font-weight:bold;color:#075980;cursor:pointer}
+.idEditor label{display:block;margin:12px 0}
+.idEditor input{display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #97b6bc;border-radius:6px;margin-top:6px}
+.idActions,.idEditor form{display:flex;gap:10px;flex-wrap:wrap}
+.idEditor label{flex:1 1 100%;margin:4px 0}
+.idActions button:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -1132,7 +1143,7 @@
 <button type="button" data-go="meds"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12l8-8a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8Z M8 8l8 8"/></svg><span><strong>My Medications</strong><small>Review requests and documented changes</small></span></button>
 <button type="button" data-go="share"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5H4v16h16v-5 M12 12L21 3 M13 3h8v8"/></svg><span><strong>Share My Information</strong><small>Create a QR code for your care team or pharmacy</small></span></button>
 <button type="button" data-go="transitions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4 M20 7l-4 4 M4 17l4-4"/></svg><span><strong>My Care Journey</strong><small>Questions to ask before, during and after a visit</small></span></button>
-<button type="button" data-go="emergency"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg><span><strong>Emergency Information</strong><small>Show allergies, recorded vital signs and medication requests</small></span></button>
+<button type="button" data-go="emergency"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg><span><strong>Emergency Information</strong><small>View or create my Emergency Medical ID</small></span></button>
 </div>
         <div class="card">
           <h2>My Health Overview</h2>
@@ -2721,7 +2732,7 @@
     let activeTimeoutDurationMs = HIPAA_TIMEOUT_MS;
 
     function executeHipaaLogoff(reasonMessage) {
-      personal.clear();answers.clear();endDemo();ui("patient-panel").replaceChildren();
+      myID.clear();personal.clear();answers.clear();endDemo();ui("patient-panel").replaceChildren();
       document.getElementById("technical-bundle")?.remove();
       if (inactivityTimeoutId) {
         clearTimeout(inactivityTimeoutId);
@@ -3441,7 +3452,7 @@
     });
 
     function beginCareRecord() {
-      answers.clear();personal.clear();endDemo();resetScope();demo.open=false;
+      answers.clear();myID.clear();personal.clear();endDemo();resetScope();demo.open=false;
       transitionReviewed=false;
       transitionPicker.value = "emergency";
       selectedView = 0;
@@ -3568,6 +3579,99 @@
     // Powered by ChartStride
     // ==========================================
 
+function emergencyHighlights(records){
+ const categories=[
+ [/^(epilepsy|seizure disorder|epileptic disorder|epilepsy with recurrent seizures)$/,"Epilepsy / seizure disorder"],
+ [/^(type [12] diabetes( mellitus)?|diabetes mellitus type [12])(?: with (hyperglycemia|hypoglycemia))?$/,null],
+ [/^(diabetes mellitus|severe hypoglycemia|coronary heart disease|coronary artery disease|ischemic heart disease|atrial fibrillation|ventricular tachycardia|anaphylaxis|severe asthma|hemophilia( a| b)?|haemophilia( a| b)?|alzheimer['’]?s disease|dementia|pacemaker in situ|presence of cardiac pacemaker|insulin pump status|presence of automatic implantable cardiac defibrillator)$/,null],
+ [/^(stage [a-d] )?(congestive )?heart failure( — acute decompensation)?$/,"Heart failure"],
+ [/^(severe )?(copd|chronic obstructive pulmonary disease)( — acute hypercapnic exacerbation)?$/,"COPD"]
+ ];
+ const seen=new Set(),out=[];
+ for(const r of records){
+ const codes=v=>(v?.coding||[]).map(x=>x.code).filter(Boolean);
+ const status=codes(r.clinicalStatus),verification=codes(r.verificationStatus);
+ if(!status.length||!status.every(s=>["active","recurrence","relapse"].includes(s))||verification.some(v=>v!=="confirmed")||r.abatementDateTime||r.abatementPeriod||r.abatementString)continue;
+ const raw=(r.code?.text||r.code?.coding?.find(x=>x.display)?.display||"").trim().replace(/\s+\(disorder\)$/i,"");
+ const match=categories.find(([pattern])=>pattern.test(raw.toLowerCase()));
+ if(!match)continue;
+ const label=match[1]||raw;
+ if(seen.has(label.toLowerCase()))continue;
+ seen.add(label.toLowerCase());out.push(label);
+ }
+ return out;
+}
+const myID=new Map();
+function addMedicalID(panel,box,live,allergies){
+ const conditions=live?currentLiveConditions:(window.activeMesaValleyPatient?.problemRows||[]).map(p=>({clinicalStatus:{coding:[{code:"active"}]},code:{text:p.problem}}));
+ const flags=emergencyHighlights(conditions);
+ const flagText=flags.join(" • ")||"No selected conditions highlighted. Review the full record.";
+ const date=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+ const fields=[["condition","Other important conditions","Example · Seizure disorder"],["device","Medical devices","Example · Insulin pump"],["reaction","Additional allergies or reactions","Add a sample allergy"],["notes","Communication needs or plan location","Example · Action plan in backpack"],["contact","Emergency contact and phone","Example · Sam, parent, 555-0100"]];
+ node(box,"strong","Emergency Medical ID","idTitle");
+ node(box,"small","SYNTHETIC DEMO · Selected record entries only. Verify current status.");
+ node(box,"h4","Conditions marked active");node(box,"div",flagText);
+ node(box,"h4","Recorded allergies and reactions");node(box,"div",allergies);
+ const personalBox=node(box,"div","","idPersonal");
+ const editor=node(panel,"details","","idEditor");
+ node(editor,"summary","Add or edit my emergency details");
+ node(editor,"p","Use fictional details only. These appear on this screen and exported cards. They stay out of the clinical and pharmacy links. Switching patients, reloading or signing out clears your entries.");
+ const form=node(editor,"form","");form.autocomplete="off";
+ const inputs=[];
+ for(const [key,label,example] of fields){
+ const line=node(form,"label",label),field=node(line,"input","");
+ field.type="text";field.placeholder=example;field.value=myID.get(key)||"";field.maxLength=100;field.autocomplete="off";inputs.push([key,field]);
+ }
+ const save=node(form,"button","Update my card","btn-primary");save.type="submit";
+ const clear=node(form,"button","Clear my entries","btn-secondary");clear.type="button";
+ const note=node(panel,"p","","patient-note");note.setAttribute("role","status");
+ const actions=node(panel,"div","","idActions");
+ const png=node(actions,"button","Save card image","btn-secondary"),print=node(actions,"button","Print card","btn-secondary");
+ png.type=print.type="button";
+ node(panel,"p","Anyone with a printed or saved copy can read it after sign-out. Copies do not update automatically. This does not set up your phone’s lock screen.","patient-note");
+ function lines(){
+ const result=[["MY CARE GUIDE   /   SYNTHETIC DEMO","tag"],["Emergency Medical ID","title"],[currentPatientName,"name"],["Birth date · "+(currentPatientResource?.birthDate||"Unavailable"),"normal"],["RECORD · MARKED ACTIVE","tag"],[flagText,"normal"],["RECORDED ALLERGIES","tag"],[allergies,"normal"]];
+ if(myID.size){result.push(["PATIENT-REPORTED · UNVERIFIED","tag"]);for(const [k,label] of fields)if(myID.has(k))result.push([label+" · "+myID.get(k),"normal"])}
+ result.push(["Created "+date+" · Partial record. Verify current status.","foot"]);return result;
+ }
+ function render(){
+ personalBox.replaceChildren();personalBox.hidden=!myID.size;
+ if(myID.size){node(personalBox,"strong","Patient-reported · Unverified");for(const [k,label] of fields)if(myID.has(k))node(personalBox,"div",label+" · "+myID.get(k))}
+ png.disabled=print.disabled=false;
+ }
+ form.oninput=()=>{note.textContent="Choose Update my card before saving or printing.";png.disabled=print.disabled=true};
+ form.onsubmit=e=>{e.preventDefault();myID.clear();for(const [k,input] of inputs)if(input.value.trim())myID.set(k,input.value.trim());render();editor.open=false;note.textContent="Updated for this session.";box.scrollIntoView({block:"nearest"})};
+ clear.onclick=()=>{for(const [,field] of inputs)field.value="";myID.clear();render();note.textContent="Patient entries cleared. Recorded information is unchanged."};
+ function image(){
+ const cv=document.createElement("canvas");cv.width=1080;
+ const ctx=cv.getContext("2d"),styles={tag:[30,700,"#9a2825"],title:[59,700,"#093a55"],name:[45,700,"#083c44"],normal:[38,500,"#182e3d"],foot:[29,500,"#435b69"]};
+ const rows=[];let y=48;
+ for(const [value,style] of lines()){
+ const [size,weight,color]=styles[style],font=weight+" "+size+"px Arial, sans-serif";ctx.font=font;y+=style==="tag"?30:12;
+ let line="";const commit=()=>{rows.push([line,font,color,y]);y+=Math.ceil(size*1.32);line=""};
+ for(const word of value.split(/\s+/)){
+ if(line&&ctx.measureText(line+" "+word).width>964)commit();
+ if(line)line+=" ";
+ for(const c of word){if(ctx.measureText(line+c).width>964)commit();line+=c}
+ }if(line)commit();
+ }
+ if(y>8000)throw Error();
+ cv.height=y+46;ctx.fillStyle="white";ctx.fillRect(0,0,1080,cv.height);ctx.fillStyle="#ad302e";ctx.fillRect(0,0,1080,22);
+ ctx.textBaseline="top";for(const [t,font,color,pos] of rows){ctx.fillStyle=color;ctx.font=font;ctx.fillText(t,56,pos)}
+ return cv.toDataURL("image/png");
+ }
+ function exportCard(paper){
+ try{
+ const data=image();
+ if(!paper){const a=document.createElement("a");a.href=data;a.download="Medical-ID-DEMO.png";a.click();return}
+ const win=window.open("","_blank");
+ if(!win){note.textContent="Allow the print window or print the saved image.";return}
+ win.opener=null;win.document.title="Emergency Medical ID · Demo";
+ const img=win.document.createElement("img");img.style.cssText="width:3.5in;max-width:100%;height:auto;border:1px solid #aaa";img.onload=()=>win.print();win.document.body.appendChild(img);img.src=data;
+ }catch{note.textContent="Cannot export this card. Review the details on screen."}
+ }
+ png.onclick=()=>exportCard(false);print.onclick=()=>exportCard(true);render();
+}
     function renderEmergency(panel,live,direct=false) {
       const put = (parent,tag,text,css="") => {
         const el=document.createElement(tag);
@@ -3581,8 +3685,9 @@
       if(!direct)put(panel,"h3",transitionPicker.value==="emergency"?"Emergency / EMT · " + currentStage()[0]:"Transport information",heading);
       put(panel,"p",live?"Sandbox record • Readings rounded for display. Check dates and confirm current status with the care team.":"Mesa Valley simulation • Scripted training record.");
       const alert=put(panel,"div","","padding:14px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:6px");
-      put(alert,"strong","Allergies and reactions");
-      put(alert,"div",live ? allergySummary() : read("safety-allergies"),"margin-top:6px;line-height:1.5");
+      const allergies=live?allergySummary():read("safety-allergies");
+      if(direct)addMedicalID(panel,alert,live,allergies);
+      else {put(alert,"strong","Allergies and reactions");put(alert,"div",allergies)}
       put(panel,"h3",live?"Recorded measurements":"Simulated measurements",heading);
       const grid=put(panel,"div","","display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px");
       for (const [key,label] of [["bp","Blood pressure"],["hr","Heart rate"],["spo2","Oxygen saturation"]]) {
@@ -4684,7 +4789,7 @@
       });
     });
     document.getElementById("btn-switch-patient").addEventListener("click", async () => {
-      endDemo();personal.clear();answers.clear();ui("patient-panel").replaceChildren();
+      endDemo();myID.clear();personal.clear();answers.clear();ui("patient-panel").replaceChildren();
       // Clear previously generated QR output so stale QRs aren't shown for the next patient
       resetHandoffLinks();
       const shlBox = document.getElementById("shl-output");

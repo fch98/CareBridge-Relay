@@ -56,6 +56,28 @@ const nameOf=c=>c?.text||c?.coding?.[0]?.display;
 
 let session=0,timer,reply,sourceLink="",imported=null;
 function add(host,tag,text,cls=""){const el=document.createElement(tag);el.textContent=text;el.className=cls;host.appendChild(el);return el}
+function emergencyHighlights(records){
+ const categories=[
+ [/^(epilepsy|seizure disorder|epileptic disorder|epilepsy with recurrent seizures)$/,"Epilepsy / seizure disorder"],
+ [/^(type [12] diabetes( mellitus)?|diabetes mellitus type [12])(?: with (hyperglycemia|hypoglycemia))?$/,null],
+ [/^(diabetes mellitus|severe hypoglycemia|coronary heart disease|coronary artery disease|ischemic heart disease|atrial fibrillation|ventricular tachycardia|anaphylaxis|severe asthma|hemophilia( a| b)?|haemophilia( a| b)?|alzheimer['’]?s disease|dementia|pacemaker in situ|presence of cardiac pacemaker|insulin pump status|presence of automatic implantable cardiac defibrillator)$/,null],
+ [/^(stage [a-d] )?(congestive )?heart failure( — acute decompensation)?$/,"Heart failure"],
+ [/^(severe )?(copd|chronic obstructive pulmonary disease)( — acute hypercapnic exacerbation)?$/,"COPD"]
+ ];
+ const seen=new Set(),out=[];
+ for(const r of records){
+ const codes=v=>(v?.coding||[]).map(x=>x.code).filter(Boolean);
+ const status=codes(r.clinicalStatus),verification=codes(r.verificationStatus);
+ if(!status.length||!status.every(s=>["active","recurrence","relapse"].includes(s))||verification.some(v=>v!=="confirmed")||r.abatementDateTime||r.abatementPeriod||r.abatementString)continue;
+ const raw=(r.code?.text||r.code?.coding?.find(x=>x.display)?.display||"").trim().replace(/\s+\(disorder\)$/i,"");
+ const match=categories.find(([pattern])=>pattern.test(raw.toLowerCase()));
+ if(!match)continue;
+ const label=match[1]||raw;
+ if(seen.has(label.toLowerCase()))continue;
+ seen.add(label.toLowerCase());out.push(label);
+ }
+ return out;
+}
 function validate(b){
  requireValid(b.resourceType==="Bundle"&&b.type==="document");
  const rs=b.entry.map(e=>e.resource),c=rs[0],patients=rs.filter(x=>x.resourceType==="Patient");
@@ -80,6 +102,14 @@ function show(b,source){
  add(box,"small",source);add(box,"h2",n?.text||[...(n?.given||[]),n?.family].filter(Boolean).join(" ")||"Name unavailable");
  add(box,"p","Birth date · "+(pt.birthDate||"Unavailable"));
  add(box,"p",c.title+" · Prepared "+(c.date||"date unknown"));
+ const flags=emergencyHighlights(rs.filter(r=>r.resourceType==="Condition"));
+ const banner=add(box,"div","");banner.style.cssText="padding:16px;border-left:5px solid #a73322;background:#fff3ee;color:#772419;border-radius:8px";
+ add(banner,"b","Emergency highlights · Shared record");
+ add(banner,"p",flags.length?"Marked active · "+flags.join(" • "):"No selected conditions highlighted. Check the full list.");
+ const allergyRows=rs.filter(r=>r.resourceType==="AllergyIntolerance"&&!r.verificationStatus?.coding?.some(x=>["refuted","entered-in-error"].includes(x.code))&&!r.clinicalStatus?.coding?.some(x=>["inactive","resolved"].includes(x.code)));
+ add(banner,"b","Allergies and reactions");
+ add(banner,"p",allergyRows.map(r=>[nameOf(r.code)||"Unspecified",...(r.reaction||[]).flatMap(x=>(x.manifestation||[]).map(nameOf)),r.verificationStatus?.coding?.[0]?.code].filter(Boolean).join(" · ")).join("; ")||"No current allergy details available. Verify with the care team.");
+ add(banner,"small","Selected entries only. Confirm dates and current status. Patient card notes are separate.");
  for(const [type,label] of Object.entries({AllergyIntolerance:"Allergies and reactions",MedicationRequest:"Medication requests",Condition:"Conditions and recorded history",Observation:"Measurements and results",Immunization:"Immunizations"})){
  const items=rs.filter(r=>r.resourceType===type);
  add(box,"h3",label+" ("+items.length+")");

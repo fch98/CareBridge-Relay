@@ -15,8 +15,8 @@ Start at **[the repository’s published home page](https://fch98.github.io/Care
 1. Change the default facility to **Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)**. Select **Sign in to Patient Records**.
 2. Choose a synthetic patient on the SMART Health IT sign-in screen. Complete the demo sign-in and select **Approve** when prompted. Do not enter personal credentials.
 3. Check **Welcome** and the source under your name. The dashboard should match the selected patient and show the SMART Health IT R4 sandbox. Mesa Valley is a separate simulation.
-4. Choose **My Health Information → View Clinical Details**. Look for dated entries or an empty-state message. Open **Social History & Needs** to compare. Counts depend on the patient.
-5. Select **Back to Home → My Care Transitions → Emergency / EMT**, then **Return & Follow-Up**. The transport view should stay selected. The sandbox uses one record for both stages. The app cannot infer a new discharge or medication change from switching stages.
+4. Choose **My Health Information → Vitals & Results**. Look for dated entries or an empty-state message. Open **Social History & Needs** to compare. Counts depend on the patient.
+5. Select **Back to Home → My Care Transitions → Clinical Handoff**, then **Return & Follow-Up**. The clinical view should stay selected. The sandbox uses one record for both stages. The app cannot infer a new discharge or medication change from switching stages.
 
 If authorization or retrieval fails, reopen the starting link and sign in again. **System health check** tests endpoint metadata only. It does not prove that patient access succeeded.
 
@@ -25,17 +25,23 @@ If authorization or retrieval fails, reopen the starting link and sign in again.
 1. Open the home page. Choose **Mesa Valley Rural Health Clinic** and **Sign in to Patient Records**.
 2. Select **Dr. Sarah Jenkins**, click **Login**, choose **Robert Miller** and click **Approve**. This local simulation uses a prefilled password field and scripted records.
 3. Check **Welcome, Robert Miller**. Open **My Medications** to find the simulated 20 mg furosemide request. Use **Back to Home** to return to the dashboard.
-4. Open **My Care Transitions**. Keep **Emergency / Hospital Transfer** selected. Review **Transfer to Hospital**, then select **Return & Follow-Up**. Open **Pharmacy** to check that the 40 mg request is active and the previous 20 mg request is stopped. These are fictional orders for a software test.
+4. Open **My Care Transitions**. Keep **Emergency / Hospital Transfer** selected. Review **Transfer to Hospital**, then select **Return & Follow-Up**. Compare the two visits in **My Care Journey**. Open **Clinical Handoff** to check that the 40 mg request is active and the previous 20 mg request is stopped. These are fictional orders for a software test.
 5. Choose **Share this stage** and follow [the sharing test](#6-kill-the-clipboard). Repeat for the other stage to compare the viewer results.
+
+### Follow the information journey
+
+Robert can show the clinical handoff on his device or use **Share this stage** to create a link to a summary. A clinician can open the summary in a compatible viewer. Compare the simulated return measurements and three lab results with the October 21 record. The document creation time is separate from the observation dates. To inspect the underlying document before sharing, choose a recipient and expand **FHIR Interoperability Workflow → Full FHIR data**.
+
+The prototype reads one source at a time. Connecting several systems, reconciling their records, sending information directly into another EHR and confirming receipt are future goals.
 
 ### Find your way around the patient dashboard
 
 | Home option | What the patient can do |
 |---|---|
-| My Health Information | Review conditions, allergies, immunizations, vitals, results and social history. Open the detailed chart if needed. |
-| My Medications | Review available requests and directions. Choose **Share Medication Information** for the pharmacy preview. |
+| My Health Information | Review conditions, allergies, immunizations, vitals, results and social history. Select one of the five tabs. |
+| My Medications | Review available requests and directions. Review changes and stopped requests separately. |
 | Share My Information | Choose who will review the record, inspect the contents and create one QR code. |
-| My Care Transitions | Review the selected stage and the clinical, patient, transport, planning or pharmacy information available for it. |
+| My Care Transitions | Start in **My Care Journey** for patient questions and next steps. Switch to **Clinical Handoff** for the checklist, alerts, dated results and detailed chart. |
 | Emergency Information | Show identity, allergies, dated measurements and medication requests from the open record. |
 
 **Back to Home** keeps the selected record and stage. **Emergency Information** is accessible from every dashboard section. It requires an open session. The technical workflow is below the patient screens.
@@ -63,7 +69,7 @@ The project extends the [SMART starter](https://github.com/samoanGuy7/Smart-App)
 | Hospital discharge | Destination, documented medication changes and follow-up |
 | Continuing care and rehabilitation | Receiving team, support needs and next steps |
 
-For a routine primary care referral to cardiology, open **Referral Details** and compare **Referral to Specialist** with **Specialist Feedback**. A missing consultation report remains unconfirmed. Changing the stage does not retrieve a specialist’s response.
+For a routine primary care referral to cardiology, open **Clinical Handoff** and compare **Referral to Specialist** with **Specialist Feedback**. A missing consultation report remains unconfirmed. Changing the stage does not retrieve a specialist’s response.
 
 ## 2. FHIR data retrieval and use
 
@@ -148,8 +154,8 @@ Sharing sends encrypted files to `api.vaxx.link`. The viewer URL contains key ma
 A patient can share existing information instead of retyping a history or medication list. The clinical link carries a broader International Patient Summary (IPS) document. The pharmacy link carries patient details, allergy information and selected medication requests for review.
 
 1. From the dashboard choose **Share My Information**, or select **Share this stage** inside **My Care Transitions**.
-2. Choose **Doctor or specialist**, **Hospital or emergency team**, or **Rehabilitation or continuing care team**. These options produce the same clinical summary. Open **Review the full record to be shared** to inspect the contents, then select **Generate Clinical QR Code**. Open the viewer link or scan the code and check the patient name and birth date.
-3. Choose **Pharmacy** to clear the displayed clinical code. Check the demo pharmacy and medication requests, then select **Generate Pharmacy QR Code**. Verify the patient and medication statuses in the viewer. Each button prepares only the selected document.
+2. Choose **Doctor or specialist**, **Hospital or emergency team**, or **Rehabilitation or continuing care team**. These options produce the same clinical summary. Open **Review what will be shared** to inspect the contents, then select **Generate Clinical QR Code**. Open the viewer link or scan the code and check the patient name and birth date.
+3. If there are no eligible medication requests, the pharmacy code is unavailable. Use Robert for the full test. Choose **Pharmacy** to clear the displayed clinical code. Check the demo pharmacy and medication requests, then select **Generate Pharmacy QR Code**. Verify the patient and medication statuses in the viewer. Each button prepares only the selected document.
 4. Return to **My Care Transitions** to change the stage. Generate fresh codes for that stage. A recipient choice does not authenticate or notify anyone.
 
 | Simulated stage | Clinical summary | Pharmacy handoff |

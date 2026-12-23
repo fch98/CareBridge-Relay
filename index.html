@@ -881,7 +881,8 @@
     #summary-view[data-page="emergency"] #urgent,
     #summary-view[data-page="transitions"] #record-context,
     #summary-view[data-page="share"] #sharing-card .shl-card[hidden]{display:none!important}
-    #summary-view[data-page="share"] #sharing-card,#summary-view[data-page="health"] #results-card{display:block!important}
+    #summary-view[data-page="share"] #sharing-card,#summary-view[data-page="health"][data-health="results"] #results-card{display:block!important}
+    #summary-view[data-page="health"]:not([data-health="results"]) #results-card{display:none!important}
     #summary-view[data-page="health"].expanded #chart-card{display:block!important}
     #summary-view[data-page="health"]:not(.expanded) #chart-card{display:none!important}
     #summary-view[data-page="transitions"] #sharing-card{display:none!important}
@@ -1339,12 +1340,11 @@
           <option value="rehab">Rehabilitation or continuing care team</option>
         </select>
         <p class="patient-note" id="share-stage"></p>
-        <button type="button" class="btn-secondary" data-go="transitions">Review care transition</button>
         <div id="share-review" hidden>
           <h3 id="share-heading"></h3>
           <p id="share-explain"></p>
           <div id="share-check"></div>
-          <details id="packet-preview"><summary>Review the full record to be shared</summary><div id="packet-fields"></div></details>
+          <details id="packet-preview"><summary>Review what will be shared</summary><div id="packet-fields"></div></details>
           <p class="patient-note">Use synthetic data only. Creating a code uploads one encrypted file. Anyone with the complete code or link may open it. The recipient is a label only. Nothing is sent directly to a provider or pharmacy.</p>
         </div>
         <!-- Patient-Specific Local Pharmacy Destination Selector -->
@@ -1950,7 +1950,7 @@
           if(order.status==="stopped")meds.push({title:order.med,note:"Simulation · stopped request. Confirm changes with the care team."});
         }
       }
-      const vaccines=live?currentLiveImmunizations.filter(v=>v.status!=="entered-in-error").map(v=>({
+      const vaccines=live?currentLiveImmunizations.filter(v=>v.status!=="entered-in-error").sort((a,b)=>(b.occurrenceDateTime||"").localeCompare(a.occurrenceDateTime||"")).map(v=>({
         title:recordedName(v.vaccineCode),note:[v.status||"Status unavailable",v.occurrenceString||displayRecordedTime(v.occurrenceDateTime)].join(" · ")
       })):(outbound?mv.outboundImmunizations:mv.returnImmunizations).map(v=>({title:v.vaccine,note:v.date+" · Simulation"}));
       const allergy=live?allergySummary():mv.allergies;
@@ -1963,6 +1963,9 @@
       if(patient && panel.id==="patient-panel" && summaryView.dataset.page==="meds"){
         tabs.splice(2);tabs.shift();
       }
+      const health=panel.id==="patient-panel"&&summaryView.dataset.page==="health";
+      if(health)tabs.splice(1,3,["allergies","Allergies",[]],["vaccines","Immunizations",vaccines],["results","Vitals & Results",[]],["social","Social History & Needs",other]);
+      if(!patient)tabs.splice(2,1);
       const section=node(panel,"section","","record-detail");
       const bar=node(section,"div","","record-nav");
       bar.setAttribute("role","group");bar.setAttribute("aria-label",patient?"My record":"Transport record");
@@ -1983,6 +1986,30 @@
         const [,label,list]=tabs.find(t=>t[0]===key);
         [...bar.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===key)));
         body.replaceChildren();
+        if(health)summaryView.dataset.health=key;
+        body.hidden=key==="results";
+        if(key==="results")return;
+        if(key==="social"){
+          node(body,"h4",label);
+          node(body,"p",other.length?"These entries may be historical. Confirm current needs with your care team.":"No social history identified in the available problem list.");
+          rows(body,other);return;
+        }
+        if(tabs.length===1){
+          bar.remove();
+          const stopped=live?currentLiveMeds.filter(m=>m.status==="stopped").map(m=>({title:getMedDisplayName(m),note:"Stopped · "+displayRecordedTime(m.authoredOn)})):meds.filter(m=>m.note.includes("stopped request"));
+          const current=meds.filter(m=>!stopped.includes(m));
+          node(body,"h3","Active requests");
+          if(!current.length)node(body,"p","No active requests retrieved.");
+          rows(body,current);
+          node(body,"h3","Documented changes");
+          const changes=!live&&!outbound?(mv.returnPharmacyOrders||[]).filter(o=>o.status==="active"):[];
+          if(changes.length)for(const o of changes)node(body,"p",o.med.replace(/ — Fill Immediately/gi,""));
+          else node(body,"p","No before-and-after comparison is available for this record.");
+          node(body,"h3","Stopped requests");
+          rows(body,stopped);
+          if(!stopped.length)node(body,"p","No stopped requests shown.");
+          return;
+        }
         node(body,"h4",label);
         if(key==="allergies"){
           node(body,"p",allergy);
@@ -1994,7 +2021,7 @@
           if(!list.length)node(body,"p","No active medical entries shown. Review the full chart.");
           rows(body,list,patient);
           if(patient){
-            for(const [heading,group] of [["Other and past medical entries",history],["Social history and care notes",other]]) {
+            for(const [heading,group] of [["Other and past medical entries",history]]) {
               if(!group.length)continue;
               const fold=node(body,"details","");
               node(fold,"summary",heading+" ("+group.length+")");
@@ -2009,10 +2036,10 @@
         }
       }
       for (const [key,label,list] of tabs) {
-        const btn=node(bar,"button",label+(key==="allergies"?"":" ("+list.length+")"));
+        const btn=node(bar,"button",label+(["allergies","results"].includes(key)?"":" ("+(key==="conditions"&&health?list.length+history.length:list.length)+")"));
         btn.type="button";btn.onclick=()=>draw(key);
       }
-      draw(detailState[scope]||"conditions");
+      draw(tabs.some(t=>t[0]===detailState[scope])?detailState[scope]:tabs[0][0]);
     }
     function renderPlan(panel,kind) {
       const back=stageIndex===1;
@@ -2154,7 +2181,7 @@
           const original=val;
           const unit=q?.unit||q?.code;
           if(Number.isFinite(q?.value) && !q.comparator){
-            const digits=unit==="Cel" || (unit==="cm" && coded(r,"8302-2","8306-3")) || coded(r,"39156-5") ? 1 :
+            const digits=unit==="{score}" || unit==="score" || unit==="Cel" || (unit==="cm" && coded(r,"8302-2","8306-3")) || coded(r,"39156-5") ? 1 :
               unit==="mg/dL" && coded(r,"2093-3","2571-8","2085-9","18262-6","13457-7") ? 2 : null;
             const n=digits===null?Number(q.value.toPrecision(12)):Number(displayReading(q.value,digits));
             const noise=Math.abs(n-q.value)<=Math.abs(q.value)*1e-10;
@@ -2680,6 +2707,7 @@
     let activeTimeoutDurationMs = HIPAA_TIMEOUT_MS;
 
     function executeHipaaLogoff(reasonMessage) {
+      document.getElementById("technical-bundle")?.remove();
       if (inactivityTimeoutId) {
         clearTimeout(inactivityTimeoutId);
         inactivityTimeoutId = null;
@@ -3188,6 +3216,7 @@
     let reviewBundle=null,transitionReviewed=false;
     function reviewShare(){
       resetHandoffLinks();
+      ui("technical-bundle")?.remove();
       reviewBundle=null;
       const selected=recipient.value,rx=selected==="rx";
       const card=ui("sharing-card");
@@ -3217,7 +3246,13 @@
             node(lines,"li",[name,r.status||r.clinicalStatus?.coding?.[0]?.code].filter(Boolean).join(" · "));
           }
         }
-        const raw=node(ui("packet-fields"),"details","");
+        if(rx&&!items.some(r=>r.resourceType==="MedicationRequest")){
+          generate.hidden=true;reviewBundle=null;
+          ui("share-explain").textContent="No medication requests are available for pharmacy review. No pharmacy code can be generated.";
+          return;
+        }
+        const raw=node(ui("workflow-details"),"details","");
+        raw.id="technical-bundle";
         node(raw,"summary","Full FHIR data");node(raw,"pre",JSON.stringify(reviewBundle,null,2));
       }catch{
         reviewBundle=null;generate.hidden=true;
@@ -3258,19 +3293,11 @@
         if(page==="emergency"){
           node(panel,"p","Date of birth · "+(currentPatientResource?.birthDate||"Unavailable"));
           renderEmergency(panel,isLiveFhir,true);
-          action("Share clinical summary",()=>patientPage("share","hospital"));
+
         }
         if(page==="health"){
           detailState.patient="conditions";
           chartDetails(panel,true);
-          action("My Vital Signs & Results",()=>ui("results-card").scrollIntoView({block:"start"}));
-          const expand=tab=>{
-            summaryView.classList.add("expanded");setActiveChartTab(tab);
-            ui("chart-card").scrollIntoView({block:"start"});
-          };
-          action("My Social History & Needs",()=>expand("social"));
-          action("View Clinical Details",()=>expand("problems"));
-          action("Share My Information",()=>patientPage("share"));
         }
         if(page==="meds"){
           node(panel,"p","Check your current medications with your care team. A request alone does not confirm what you take.","patient-note");
@@ -3278,10 +3305,6 @@
           node(panel,"p",ui("safety-allergies").textContent);
           detailState.patient="meds";
           chartDetails(panel,true);
-          node(panel,"h3","Pharmacy review");
-          node(panel,"p","Demo pharmacy · "+getSelectedPharmacyName());
-          node(panel,"p","If a prescription has not arrived, contact the prescribing team. Sharing a record does not send a prescription.");
-          action("Share Medication Information",()=>patientPage("share","rx"));
         }
       }
       if(!summaryView.classList.contains("hidden")){
@@ -3305,7 +3328,7 @@
       window.scrollTo(0,0);
     }
     transitionPicker.addEventListener("change", () => {
-      if (selectedView === 1) selectedView = 0;
+      selectedView = 0;
       updateDirectionUI("outbound");
     });
     function renderReadiness(panel) {
@@ -3417,7 +3440,7 @@
     }
 
     // ==========================================
-    // MY CARE GUIDE | FOUR USER VIEWS
+    // MY CARE GUIDE | EMERGENCY AND HANDOFF VIEWS
     // Powered by ChartStride
     // ==========================================
 
@@ -3493,173 +3516,62 @@
       const bar = box.querySelector(".btn-row");
       const panel = box.lastElementChild;
 
-      const labels = [
-        "Clinical Summary",
-        planTitles[transitionPicker.value],
-        "Patient & Family",
-        "Pharmacy"
-      ];
-
-      // Identify the existing clinical dashboard
-      const cards = root.querySelectorAll(
-        ":scope > .safety-card, :scope > .safety-card ~ .card"
-      );
-
-      const kind = transitionPicker.value;
-      const pharmacyRelevant = kind==="emergency" || kind==="discharge" || (getActionablePharmacyOrders()||[]).length>0;
-      if (!pharmacyRelevant && selectedView===3) selectedView=0;
-      function show(i) {
-        selectedView = i;
-
-        // Preserve original clinical dashboard
-        cards.forEach(card => {
-          card.classList.toggle("hidden", i !== 0);
+      const kind=transitionPicker.value;
+      const labels=["My Care Journey","Clinical Handoff"];
+      const cards=root.querySelectorAll(":scope > .safety-card, :scope > #results-card, :scope > #chart-card");
+      function show(i){
+        selectedView=i;
+        const clinical=i===1;
+        cards.forEach(c=>c.classList.toggle("hidden",!clinical));
+        transferBanner.classList.toggle("hidden",!clinical);
+        [...bar.children].forEach((b,j)=>{
+          b.className=i===j?"btn-primary":"btn-secondary";
+          b.setAttribute("aria-pressed",String(i===j));
+          b.style.flex="1 1 155px";
         });
-
-        byId("transfer-banner")
-          .classList.toggle("hidden", i !== 0);
-
-        // Highlight the selected view
-        [...bar.children].forEach((button, index) => {
-
-          button.className =
-            index === i ? "btn-primary" : "btn-secondary";
-
-          button.setAttribute(
-            "aria-pressed",
-            String(index === i)
-          );
-
-          button.style.flex = "1 1 160px";
-          button.style.minHeight = "48px";
-
-        });
-
         panel.replaceChildren();
-
-        // Clinical transfer uses existing interface
-        if (i === 0) { renderReadiness(panel); return; }
-
-        // Safely display information
-        function add(tag, text) {
-
-          const element = document.createElement(tag);
-          element.textContent = text;
-
-          if (tag === "h3") {
-            element.style.color = "#073A69";
-            element.style.marginTop = "18px";
+        const mv=window.activeMesaValleyPatient;
+        const paired=!isLiveFhir&&kind==="emergency";
+        if(clinical){
+          node(panel,"h3",currentStage()[0]);
+          node(panel,"p",displaySource()+" · "+currentPatientName);
+          renderReadiness(panel);
+          if(kind!=="emergency")renderPlan(panel,kind);
+          else node(panel,"p","Confirm the reason for transport, destination and receiving team. Check the dates in the chart below.");
+          if(!isLiveFhir&&currentMode==="return"){
+            node(panel,"h3","Medication handoff");
+            for(const o of mv.returnPharmacyOrders||[])node(panel,"p",o.status+" · "+o.med.replace(/ — Fill Immediately/gi,""));
           }
-
-          if (tag === "p") {
-            element.style.lineHeight = "1.6";
-          }
-
-          panel.appendChild(element);
-        }
-
-        const live = isLiveFhir;
-
-        if (i === 1) {
-          if(kind==="emergency") renderEmergency(panel,live);
-          else renderPlan(panel,kind);
           return;
         }
-        if (i === 2) {
-          add("h3", "My Health Overview · " + currentStage()[0]);
-          add("p",live?"Sandbox record · Check dates with your care team.":"Mesa Valley simulation · Training record.");
-          const alert=node(panel,"div","","term-note");
-          alert.style.cssText="background:#fff4ed;border-left:4px solid #ab4227;padding:12px;border-radius:7px;color:#762816";
-          node(alert,"strong","My allergies and reactions");
-          node(alert,"div",live?allergySummary():byId("safety-allergies").textContent);
-          chartDetails(panel,true);
-          add("h3","My Next Steps");
-          add("p",currentStage()[2]);
-          add("p","Confirm your plan with the care team. This page does not confirm an appointment or a new prescription.");
-          add("h3","Questions for My Care Team");
-          const questions=node(panel,"ul","");
-          for(const q of ["Have any of my medicines changed?","Who should I contact if my pharmacy has not received my prescription?","Who will follow up with me, and when?"])node(questions,"li",q);
-          return;
+        node(panel,"h3",currentStage()[0]);
+        node(panel,"p",isLiveFhir?"Both stages show the same sandbox record. A new visit or medication change cannot be confirmed.":paired?"Mesa Valley simulation · "+(stageIndex?"Return record compared with the initial visit.":"Initial visit. Select Return & Follow-Up to compare records."):"Both stages use the same simulated record. No new visit is confirmed.");
+        if(paired&&stageIndex){
+          const grid=node(panel,"div","");
+          grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px";
+          for(const [name,v] of [["Before transfer",mv.outboundVitals],["On return",mv.returnVitals]]){
+            const col=node(grid,"div","");
+            col.style.cssText="padding:16px;background:#eff7fa;border-radius:10px;line-height:1.7";
+            node(col,"strong",name);
+            node(col,"div",v.bp.date);
+            for(const [k,label] of Object.entries({bp:"Blood pressure",hr:"Heart rate",spo2:"Oxygen",weight:"Weight"}))node(col,"div",label+" · "+v[k].val);
+          }
         }
-        if (i === 3) {
-          add("h3", "Pharmacy Medication Review · " + currentStage()[0]);
-          add("p",
-            "Selected pharmacy: " +
-            getSelectedPharmacyName()
-          );
+        if(!isLiveFhir&&currentMode==="return"){
+          node(panel,"h3","Medication changes to review");
+          for(const o of mv.returnPharmacyOrders||[])node(panel,"p",o.status+" · "+o.med.replace(/ — Fill Immediately/gi,""));
         }
-
-        // ==========================================
-        // ALLERGIES AND DOCUMENTED REACTIONS
-        // ==========================================
-
-        add("h3","Allergies and Adverse Reactions");
-
-        add("p", live ? allergySummary() : byId("safety-allergies").textContent);
-
-        // ==========================================
-        // MEDICATION INFORMATION
-        // ==========================================
-
-        add("h3","Medication Requests in This Handoff");
-
-        add("p",
-          "These medication requests may be incomplete. " +
-          "Confirm current use with the care team."
-        );
-
-        for (const row of
-          byId("rx-transfer-preview").children) {
-
-          add("p", row.textContent);
-
-        }
-
-        // ==========================================
-        // PHARMACY VIEW
-        // ==========================================
-
-        if (i === 3) {
-
-          add("h3", "Prescription Verification");
-
-          add("p",
-            "Review the documented medication information " +
-            "and contact the prescribing provider if a " +
-            "prescription has not been received."
-          );
-
-          add("p",
-            "This application does not transmit " +
-            "prescriptions or authorize dispensing."
-          );
-
-        }
-
-        add("p",
-          "Use Share this stage to review what will be shared."
-        );
-
+        node(panel,"h3","My next steps");
+        node(panel,"p",currentStage()[2],"term-note");
+        node(panel,"h3","Questions for my care team");
+        const ul=node(panel,"ul","");
+        for(const q of ["Which records has the next team received?","Have any of my medicines changed?","Who will follow up with me, and when?"])node(ul,"li",q);
+        node(panel,"p","Sharing creates a link. Confirm receipt with your care team.","record-foot");
       }
-
-      // ==========================================
-      // CREATE NAVIGATION BUTTONS
-      // ==========================================
-
-      labels.forEach((label, index) => {
-        if(index===3 && !pharmacyRelevant)return;
-
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.textContent = label;
-
-        button.onclick = () => show(index);
-
-        bar.appendChild(button);
-
+      labels.forEach((label,i)=>{
+        const button=node(bar,"button",label);
+        button.type="button";button.onclick=()=>show(i);
       });
-
       // Keep the chosen view across stages
       show(selectedView);
 
@@ -4117,7 +4029,7 @@
 
           intent: "order",
 
-          authoredOn: nowIso,
+
 
           subject: {
             reference: patientEntry.fullUrl,
@@ -4244,7 +4156,7 @@
           id: `med-${mvPat.id}-${i + 1}`,
           status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
           intent: "order",
-          authoredOn: nowIso,
+
           subject: { reference: patientEntry.fullUrl, display: currentPatientName },
           medicationCodeableConcept: { text: medText }
         }));
@@ -4282,7 +4194,7 @@
             status: "final",
             code: { text: `Blood Pressure (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
             subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
+            effectiveDateTime: activeVitals.bp.date.slice(0,10),
             valueString: activeVitals.bp.val
           }),
           wrapEntry({
@@ -4291,7 +4203,7 @@
             status: "final",
             code: { text: `Heart Rate (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
             subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
+            effectiveDateTime: activeVitals.hr.date.slice(0,10),
             valueString: activeVitals.hr.val
           }),
           wrapEntry({
@@ -4300,7 +4212,7 @@
             status: "final",
             code: { text: `SpO2 (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
             subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
+            effectiveDateTime: activeVitals.spo2.date.slice(0,10),
             valueString: activeVitals.spo2.val
           }),
           wrapEntry({
@@ -4309,9 +4221,13 @@
             status: "final",
             code: { text: `Weight (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
             subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
+            effectiveDateTime: activeVitals.weight.date.slice(0,10),
             valueString: activeVitals.weight.val
-          })
+          }),
+          ...(activeVitals.labs||[]).map(lab=>wrapEntry({
+            resourceType:"Observation",status:"final",subject:{reference:patientEntry.fullUrl},
+            code:{text:lab.measurement},effectiveDateTime:lab.date,valueString:lab.value
+          }))
         ];
 
         const composition = {

@@ -879,7 +879,7 @@
     #summary-view:not([data-page="home"]) #greeting,
     #summary-view[data-page="home"] #record-context,
     #summary-view[data-page="emergency"] #urgent,
-    #summary-view[data-page="transitions"] #record-context,
+
     #summary-view[data-page="share"] #sharing-card .shl-card[hidden]{display:none!important}
     #summary-view[data-page="share"] #sharing-card,#summary-view[data-page="health"][data-health="results"] #results-card{display:block!important}
     #summary-view[data-page="health"]:not([data-health="results"]) #results-card{display:none!important}
@@ -931,6 +931,21 @@
       #summary-view .card{padding:15px}
     }
     #results-card,#chart-card{scroll-margin-top:80px}
+
+#summary-view[data-page="transitions"] :is(#stage-card,#care-views,#transfer-banner,.safety-card,#person-card,#results-card,#chart-card){display:none!important}
+.journeyBox{border:1px solid #c9e0df;border-radius:10px;margin:12px 0;overflow:hidden}
+.journeyBox summary{padding:16px;color:#104867;background:#f3f9fb;cursor:pointer;font-weight:650}
+.journeyBox[open] summary{background:#daf3ee;color:#105851}
+.journeyBox label{display:flex;align-items:start;gap:10px;padding:10px 15px;margin:0;font-weight:400;cursor:pointer}
+.journeyBox input{width:18px;height:18px;flex:none;margin:2px 0;accent-color:#087468}
+.journeyBox button{margin:10px 15px 15px}
+#share-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;margin:14px 0}
+#share-options button{padding:15px 10px;white-space:normal}
+#share-options [aria-pressed=true]{background:#075e61;color:white}
+#share-options [data-choice=urgent]{color:#94351f;border-color:#dfa495;background:#fff7f2}
+#share-check{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#share-check span{padding:8px 12px;border-radius:7px;background:#eaf5f6;color:#134761}
+#share-with{display:none!important}
 </style>
 </head>
 <body>
@@ -1127,7 +1142,7 @@
         <div class="home-actions"><button type="button" data-go="health"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6"/></svg><span><strong>My Health Information</strong><small>Conditions, allergies, results and vaccines</small></span></button>
 <button type="button" data-go="meds"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12l8-8a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8Z M8 8l8 8"/></svg><span><strong>My Medications</strong><small>Review requests and documented changes</small></span></button>
 <button type="button" data-go="share"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5H4v16h16v-5 M12 12L21 3 M13 3h8v8"/></svg><span><strong>Share My Information</strong><small>Create a QR code for your care team or pharmacy</small></span></button>
-<button type="button" data-go="transitions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4 M20 7l-4 4 M4 17l4-4"/></svg><span><strong>My Care Transitions</strong><small>Review transfers, referrals and follow-up care</small></span></button>
+<button type="button" data-go="transitions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4 M21 17H4l4 4 M20 7l-4 4 M4 17l4-4"/></svg><span><strong>My Care Journey</strong><small>Questions to ask before, during and after a visit</small></span></button>
 <button type="button" data-go="emergency"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg><span><strong>Emergency Information</strong><small>Show allergies, recorded vital signs and medication requests</small></span></button>
 </div>
         <div class="card">
@@ -1331,7 +1346,12 @@
 
       <div id="sharing-card" class="card">
         <h2 tabindex="-1">Share My Information</h2>
-        <label for="share-with">Who would you like to share with?</label>
+        <strong>What would you like to share?</strong>
+<div id="share-options">
+<button class="btn-secondary" type="button" data-choice="doctor">Share with my doctor or hospital</button>
+<button class="btn-secondary" type="button" data-choice="rx">Share with my pharmacy</button>
+<button class="btn-secondary" type="button" data-choice="urgent">Show emergency information</button>
+</div>
         <select id="share-with">
           <option value="">Choose a recipient</option>
           <option value="doctor">Doctor or specialist</option>
@@ -1344,7 +1364,7 @@
           <h3 id="share-heading"></h3>
           <p id="share-explain"></p>
           <div id="share-check"></div>
-          <details id="packet-preview"><summary>Review what will be shared</summary><div id="packet-fields"></div></details>
+          <details id="packet-preview"><summary>Review details</summary><div id="packet-fields"></div></details>
           <p class="patient-note">Use synthetic data only. Creating a code uploads one encrypted file. Anyone with the complete code or link may open it. The recipient is a label only. Nothing is sent directly to a provider or pharmacy.</p>
         </div>
         <!-- Patient-Specific Local Pharmacy Destination Selector -->
@@ -3198,12 +3218,20 @@
     const homeFooter=summaryView.querySelector(".home-footer");
     homeFooter.append(ui("btn-switch-patient"),ui("btn-switch-system"));
     ui("workflow-details").append(ui("btn-test-timeout"));
+    const demo=node(ui("patient-home"),"details","","journeyBox");
+    node(demo,"summary","Demo controls");
+    node(demo,"p","Choose a simulated record for this demo.","patient-note");
+    for(const mode of ["outbound","return"]){
+      const btn=node(demo,"button",mode==="return"?"Discharge record":"Initial record","btn-secondary");
+      btn.onclick=()=>{transitionReviewed=true;updateDirectionUI(mode);dashboard()};
+    }
     summaryView.after(ui("workflow-details"));
     const displaySource=()=>isLiveFhir?"SMART Health IT R4 sandbox · Synthetic record":"Mesa Valley Rural Health Clinic · Simulation";
     function dashboard(){
+      demo.hidden=isLiveFhir;
       ui("greeting").textContent="Welcome, "+currentPatientName;
       ui("source-label").textContent="Connected to "+displaySource();
-      ui("home-stage").textContent=isLiveFhir?"Educational demo · Information may be incomplete.":"Viewing the "+(currentMode==="return"?"return":"initial")+" record. Change stages in My Care Transitions.";
+      ui("home-stage").textContent=isLiveFhir?"Educational demo · Information may be incomplete.":"Viewing the "+(currentMode==="return"?"return":"initial")+" record.";
       ui("home-allergy").textContent=ui("safety-allergies").textContent;
       const overview=ui("overview");overview.replaceChildren();
       const allergies=isLiveFhir?currentLiveAllergies.filter(a=>recordStatus(a.verificationStatus)!=="entered-in-error").length:(window.activeMesaValleyPatient?.allergies?1:0);
@@ -3214,7 +3242,34 @@
       }
     }
     let reviewBundle=null,transitionReviewed=false;
+    
+    const answers=new Set();
+    function showJourney(panel){
+      node(panel,"p","Open any section and check off questions as you go. Checks clear when you leave this patient’s session.","patient-note");
+      const sections=[
+        ["I’m going to another hospital",["Why am I being transferred?","Where am I going and who will meet me?","Which records has the next team received?","Who can update my family?"],"Share with my care team","share","doctor"],
+        ["I’ve arrived at the hospital",["Do you have my records and recent test results?","Can we review my allergies and medicines together?","What happens next and who can answer my questions?"],"Show my health information","health"],
+        ["I’m getting ready to go home",["Which medicines have changed or stopped?","Has my pharmacy received my prescriptions?","When is my next appointment?","What symptoms should I watch for and who should I call?","Can I have my discharge instructions in writing?"],"Review my medications","meds"],
+        ["I’m home. What’s next?",["Do I have my discharge instructions?","Has my regular doctor received my updates?","Do I have my medicines and understand the instructions?","Have I confirmed my follow-up visit?"],"Share with my pharmacy","share","rx"],
+        ["I’m visiting a specialist",["What is the reason for my visit?","Have you received my referral and test results?","Who will send the plan to my regular doctor?"],"Share with my specialist","share","doctor"]
+      ];
+      for(const [heading,qs,label,page,choice] of sections){
+        const box=node(panel,"details","","journeyBox");node(box,"summary",heading);
+        for(const q of qs){
+          const row=node(box,"label",""),check=node(row,"input","");
+          check.type="checkbox";check.checked=answers.has(q);
+          check.onchange=()=>check.checked?answers.add(q):answers.delete(q);
+          node(row,"span",q);
+        }
+        const b=node(box,"button",label,"btn-secondary");b.type="button";b.onclick=()=>patientPage(page,choice);
+      }
+    }
+    for(const b of ui("share-options").children)b.onclick=()=>{
+      if(b.dataset.choice==="urgent"){patientPage("emergency");return}
+      recipient.value=b.dataset.choice;reviewShare();
+    };
     function reviewShare(){
+      for(const b of ui("share-options").children)b.setAttribute("aria-pressed",String(b.dataset.choice===recipient.value));
       resetHandoffLinks();
       ui("technical-bundle")?.remove();
       reviewBundle=null;
@@ -3229,12 +3284,17 @@
       ui("share-check").replaceChildren();
       if(!selected)return;
       ui("share-heading").textContent=rx?"Medication and allergy summary":"Clinical summary";
-      ui("share-explain").textContent=rx?"Includes patient details, recorded allergies and selected medication requests. This is not a prescription.":"All three clinical recipient options use the same summary. It may include historical conditions, social history, medications, allergies, results and immunizations.";
-      if(transitionReviewed)renderReadiness(ui("share-check"));
+      ui("share-explain").textContent=rx?"Includes your identity, recorded allergies and selected medication requests. This is not a prescription.":"Includes your identity and may include past health information. Check the details before sharing.";
       try{
         reviewBundle=rx?buildPharmacyTransferBundle():buildFullIpsBundle();
         const items=reviewBundle.entry.map(e=>e.resource);
         const labels={Patient:"Patient details",AllergyIntolerance:"Allergy entries",Condition:"Conditions and other recorded history",Observation:"Measurements and results",MedicationRequest:"Medication requests",Immunization:"Immunization entries"};
+        const count=t=>items.filter(r=>r.resourceType===t).length;
+        const social=items.filter(r=>r.resourceType==="Condition"&&contextEntry(r)).length;
+        const totals=[["Medication requests",count("MedicationRequest")],["Allergy entries",count("AllergyIntolerance")]];
+        if(!rx) totals.push(["Conditions and history",count("Condition")-social],["Social history and needs",social],["Measurements and results",count("Observation")],["Immunizations",count("Immunization")] );
+        for(const [label,n] of totals)node(ui("share-check"),"span",label+" · "+(n||"None included"));
+        if(social)node(ui("share-check"),"strong","This summary includes personal social history. Review the entries below before sharing.");
         const list=node(ui("packet-fields"),"ul","");
         for(const [type,label] of Object.entries(labels)){
           const entries=items.filter(r=>r.resourceType===type);
@@ -3273,7 +3333,7 @@
       summaryView.dataset.page=page;
       summaryView.classList.remove("expanded");
       panel.replaceChildren();
-      panel.hidden=["home","transitions","share"].includes(page);
+      panel.hidden=["home","share"].includes(page);
       ui("record-name").textContent=currentPatientName;
       ui("record-source").textContent=displaySource()+(isLiveFhir?"":" · "+(currentMode==="return"?"Return record":"Initial record"));
       function action(text,handler){
@@ -3281,15 +3341,16 @@
         button.type="button";button.onclick=handler;button.style.margin="12px 8px 0 0";return button;
       }
       if(page==="home"){dashboard();ui("workflow-details").open=false;}
-      if(page==="transitions"){transitionReviewed=true;setupCareViews();}
+      
       if(page==="share"){
         recipient.value=option;
         ui("share-stage").textContent=transitionReviewed?"Selected stage · "+currentStage()[0]+(isLiveFhir?". This sandbox uses one record for both stages.":". Simulated record."):(isLiveFhir?"Sharing the available sandbox record.":"Sharing the initial Mesa Valley simulation record.");
         reviewShare();
       }
       if(!panel.hidden){
-        const title=node(panel,"h2",({health:"My Health Information",meds:"My Medications",emergency:"Emergency Information"})[page]);
+        const title=node(panel,"h2",({transitions:"My Care Journey",health:"My Health Information",meds:"My Medications",emergency:"Emergency Information"})[page]);
         title.tabIndex=-1;
+        if(page==="transitions")showJourney(panel);
         if(page==="emergency"){
           node(panel,"p","Date of birth · "+(currentPatientResource?.birthDate||"Unavailable"));
           renderEmergency(panel,isLiveFhir,true);
@@ -3308,7 +3369,7 @@
         }
       }
       if(!summaryView.classList.contains("hidden")){
-        const target=page==="home"?ui("greeting"):page==="transitions"?ui("stage-card").querySelector("h2"):page==="share"?ui("sharing-card").querySelector("h2"):panel.querySelector("h2");
+        const target=page==="home"?ui("greeting"):page==="share"?ui("sharing-card").querySelector("h2"):panel.querySelector("h2");
         target.focus({preventScroll:true});window.scrollTo(0,0);
       }
     }
@@ -3318,6 +3379,7 @@
     });
 
     function beginCareRecord() {
+      answers.clear();demo.open=false;
       transitionReviewed=false;
       transitionPicker.value = "emergency";
       selectedView = 0;

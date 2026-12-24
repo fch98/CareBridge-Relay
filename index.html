@@ -1442,7 +1442,7 @@
               <p id="rx-qr-desc">Review documented medication requests and available allergy information. For medication reconciliation and clinical review only. This document does not authorize dispensing.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
-                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open Pharmacy Portal</a><br><a id="rx-standard" target="_blank" rel="noopener noreferrer">Open in standard viewer</a>
+                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open medication summary in standard viewer ↗</a><br><a id="pharmacy-demo" target="_blank" rel="noopener noreferrer">Open Pharmacy Portal · Demo ↗</a>
                 </div>
                 <code id="shl-rx-string" class="shl-raw-code"></code>
                 <div class="btn-row">
@@ -3217,7 +3217,7 @@
       document.getElementById("shl-output").classList.add("hidden");
       document.getElementById("shl-gen-status").classList.add("hidden");
       for (const id of ["qrcode-summary","qrcode-rx","shl-summary-string","shl-ips-string","shl-rx-string"]) document.getElementById(id)?.replaceChildren();
-      for (const id of ["clinical-demo","link-open-ips","link-open-rx","rx-standard"]) document.getElementById(id)?.removeAttribute("href");
+      for (const id of ["clinical-demo","link-open-ips","link-open-rx","pharmacy-demo"]) document.getElementById(id)?.removeAttribute("href");
     }
     pharmacySelect.addEventListener("change",resetHandoffLinks);
     customPharmacyInput.addEventListener("input",resetHandoffLinks);
@@ -4697,7 +4697,7 @@ function addMedicalID(panel,box,live,allergies){
         updateHL7Step("assemble","complete");
         const viewer=await hostOnVaxxLink(packet,rx?"Medication summary":"Clinical summary",true);
         if(version!==shareVersion)return;
-        const link=rx?new URL("pharmacy.html"+new URL(viewer).hash,location.href).href:viewer;
+        const link=viewer;
         const key=rx?"rx":"ips";
         output.querySelector(".rx-card").hidden=!rx;
         output.querySelector(".shl-card:not(.rx-card)").hidden=rx;
@@ -4705,8 +4705,9 @@ function addMedicalID(panel,box,live,allergies){
         ui("link-open-"+key).href=link;
         ui("shl-"+key+"-string").textContent=link;
         if(rx){
-          currentRxViewerUrl=link;ui("rx-standard").href=viewer;
-          ui("rx-qr-desc").textContent="Medication review only. No prescription was sent.";
+          currentRxViewerUrl=link;
+          ui("pharmacy-demo").href=new URL("pharmacy.html"+new URL(link).hash,location.href).href;
+          ui("rx-qr-desc").textContent="Scan to open the medication summary in the standard viewer. No prescription was sent.";
           ui("shl-rx-meta").textContent="Demo selection · "+getSelectedPharmacyName();
         }else{
           currentSummaryViewerUrl=link;

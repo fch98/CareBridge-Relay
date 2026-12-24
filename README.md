@@ -119,7 +119,7 @@ sequenceDiagram
     alt Doctor or hospital
         P->>V: Show clinical QR to open the IPS viewer
     else Pharmacy
-        P->>V: Show pharmacy QR to open Pharmacy review
+        P->>V: Show pharmacy QR to open the standard medication viewer
     end
     V->>H: Retrieve the shared encrypted document
     H-->>V: Return encrypted content
@@ -134,6 +134,14 @@ The browser uses `jose` to encrypt the document with A256GCM. It creates a link 
 |---|---|
 | Clinical QR or **Open IPS in SMART Health Link Viewer** | The independent viewer displays the shared IPS. Scanning does not import a record into an EHR. |
 | **Open Clinical Portal · Demo** | A separate [clinical demo](./clinical.html) illustrates identity checks, review, simulated import and a preset acknowledgment. Keep the original patient tab open in the same browser to try the reply. No hospital messaging service is connected. |
-| Pharmacy QR or **Open Pharmacy Portal** | The [pharmacy view](./pharmacy.html) displays identity, available allergies and selected medication requests. It cannot authorize dispensing. |
+| Pharmacy QR, copied medication link or **Open medication summary in standard viewer** | The standard viewer opens the medication summary. Check the patient and medication requests. The shared file includes available allergy information. |
+| **Open Pharmacy Portal · Demo** | The separate [pharmacy view](./pharmacy.html) opens the same file for manual review. It cannot authorize dispensing. |
 
-**Try the pharmacy example.** With Robert’s discharge record selected, choose **Share My Information → Share with my pharmacy → Review all requests in this handoff → Generate Pharmacy QR Code → Open Pharmacy Portal**. Compare the active and stopped doses. The missing-prescription exercise demonstrates how pharmacy staff could follow up with a prescriber. Resending, receipt and pickup notifications are simulated. No prescription or message is sent.
+### Demo walkthrough for Robert Miller
+
+1. Select **Try a Demo → Demo controls → Discharge record**.
+2. Choose **Share My Information → Share with my pharmacy**. Leave **Review all requests in this handoff** selected so both doses are included.
+3. Select **Generate Pharmacy QR Code**. Scan the code or choose **Open medication summary in standard viewer**. Check Robert’s name and medication list.
+4. Return to the original tab and select **Open Pharmacy Portal · Demo**. Point out the active 40 mg furosemide request and the stopped 20 mg request.
+
+Both views use the same discharge record. A pharmacist can review the documented change. Automated comparison with an independent pharmacy record is future work. The separate missing-prescription exercise simulates follow-up. No prescription or message is sent.
